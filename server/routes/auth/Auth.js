@@ -91,7 +91,8 @@ authRouter.post("/anonymous", async (_req, res) => {
     const { data, error } = await supabaseAuth.auth.signInAnonymously();
 
     if (error) {
-      return res.status(401).json({ message: error.message });
+      console.error("Anonymous Supabase auth error:", error);
+      return res.status(error.status || 401).json({ message: error.message });
     }
 
     const profile = await upsertUserProfile(data.user, {
@@ -107,6 +108,7 @@ authRouter.post("/anonymous", async (_req, res) => {
       profile,
     });
   } catch (error) {
+    console.error("Anonymous login failed:", error);
     return res.status(500).json({ message: "Anonymous login failed", error: error.message });
   }
 });

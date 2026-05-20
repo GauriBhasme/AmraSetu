@@ -1,14 +1,21 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { lazy, Suspense, useState, useMemo } from "react";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ChatbotSection from "./components/ChatbotSection";
 import Footer from "./components/Footer";
 import SchemeDetailModal from "./components/SchemeDetailModal";
+import Toast from "./components/Toast";
 
 // Pages
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import OfficesPage from "./pages/offices/OfficesPage";
+import OfficeDetailsPage from "./pages/offices/OfficeDetailsPage";
+import DepartmentOfficesPage from "./pages/offices/DepartmentOfficesPage";
+import SearchOfficesPage from "./pages/offices/SearchOfficesPage";
+import ProtectedRoute from "./routes/ProtectedRoute";
 
 // Services (static data)
 import {
@@ -18,15 +25,54 @@ import {
   initialSchemes,
 } from "./services/schemeService";
 
+// Authentication Service
+import authService from "./services/authService";
+
+const SchemesPage = lazy(() => import("./pages/schemes/SchemesPage"));
+const SchemeDetailsPage = lazy(() => import("./pages/schemes/SchemeDetailsPage"));
+const CategorySchemesPage = lazy(() => import("./pages/schemes/CategorySchemesPage"));
+const ComplaintsPage = lazy(() => import("./pages/complaints/ComplaintsPage"));
+const CreateComplaintPage = lazy(() => import("./pages/complaints/CreateComplaintPage"));
+const MyComplaintsPage = lazy(() => import("./pages/complaints/MyComplaintsPage"));
+const ComplaintDetailsPage = lazy(() => import("./pages/complaints/ComplaintDetailsPage"));
+const ProfilePage = lazy(() => import("./pages/profile/ProfilePage"));
+const EditProfilePage = lazy(() => import("./pages/profile/EditProfilePage"));
+const NotificationsPage = lazy(() => import("./pages/notifications/NotificationsPage"));
+const FeedbackPage = lazy(() => import("./pages/feedback/FeedbackPage"));
+const HelpPage = lazy(() => import("./pages/help/HelpPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/auth/ForgotPasswordPage"));
+
 function App() {
-  // Navigation View: "guest" | "login" | "register" | "dashboard"
-  const [currentView, setCurrentView] = useState("guest");
+  const navigate = useNavigate();
+
+  const getInitialUser = () => {
+    try {
+      const savedUser = localStorage.getItem("amrasetu_user");
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch (error) {
+      console.error("Failed to parse saved user:", error);
+      return null;
+    }
+  };
+
+  const getInitialBookmarks = () => {
+    try {
+      const savedBookmarks = localStorage.getItem("amrasetu_bookmarks");
+      return savedBookmarks ? JSON.parse(savedBookmarks) : [];
+    } catch (error) {
+      console.error("Failed to parse saved bookmarks:", error);
+      return [];
+    }
+  };
 
   // Authentication State
-  const [loggedInUser, setLoggedInUser] = useState(null);
+  const [loggedInUser, setLoggedInUser] = useState(getInitialUser);
+
+  // Navigation View: "guest" | "login" | "register" | "dashboard"
+  const [currentView, setCurrentView] = useState(() => (loggedInUser ? "dashboard" : "guest"));
 
   // Bookmarked / Saved schemes list (stores scheme IDs)
-  const [savedSchemeIds, setSavedSchemeIds] = useState([]);
+  const [savedSchemeIds, setSavedSchemeIds] = useState(getInitialBookmarks);
 
   // Mobile menu toggle
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -69,24 +115,17 @@ function App() {
   // Validation Error States
   const [errors, setErrors] = useState({});
 
+  // Loading and Toast States
+  const [isLoading, setIsLoading] = useState(false);
+  const [toast, setToast] = useState({ visible: false, message: "", type: "success" });
+
   // schemes list state managed locally (initialized from service data)
   const [schemes] = useState(initialSchemes);
 
-  // Load existing session on component mount
-  useEffect(() => {
-    const savedUser = localStorage.getItem("amrasetu_user");
-    const savedBookmarks = localStorage.getItem("amrasetu_bookmarks");
-
-    if (savedUser) {
-      const parsedUser = JSON.parse(savedUser);
-      setLoggedInUser(parsedUser);
-      setCurrentView("dashboard");
-    }
-
-    if (savedBookmarks) {
-      setSavedSchemeIds(JSON.parse(savedBookmarks));
-    }
-  }, []);
+  const navigateToView = (view) => {
+    setCurrentView(view);
+    navigate("/");
+  };
 
   // Save Bookmarks to localStorage when modified
   const toggleBookmark = (schemeId) => {
@@ -156,7 +195,7 @@ function App() {
   };
 
   // Validate and submit registration
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
 
@@ -205,37 +244,85 @@ function App() {
       return;
     }
 
-    // Create session
-    const mockUser = {
-      name: registerForm.name,
-      email: registerForm.email,
-      category: registerForm.category,
-      mobile: registerForm.mobile,
-      state: registerForm.state,
-      age: registerForm.age,
-    };
+    setIsLoading(true);
+    try {
+      // Attempt registration
+      const result = await authService.registerUser({
+        full_name: registerForm.name,
+        name: registerForm.name,
+        email: registerForm.email,
+        password: registerForm.password,
+        phone_number: registerForm.mobile,
+        phone: registerForm.mobile,
+        state: registerForm.state,
+        age: registerForm.age,
+        category: registerForm.category,
+        language_preference: "en",
+      });
 
-    localStorage.setItem("amrasetu_user", JSON.stringify(mockUser));
-    setLoggedInUser(mockUser);
-    setErrors({});
+      const userData = {
+        ...result.user,
+        age: registerForm.age,
+        is_anonymous: false,
+        role: "user",
+      };
 
-    // Reset form
-    setRegisterForm({
-      name: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-      mobile: "",
-      state: "",
-      age: "",
-      category: "Student",
-    });
+      setLoggedInUser(userData);
+      setErrors({});
+      showToast(`Welcome, ${registerForm.name}! Registration successful.`, "success");
 
-    setCurrentView("dashboard");
+      // Reset form
+      setRegisterForm({
+        name: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        mobile: "",
+        state: "",
+        age: "",
+        category: "Student",
+      });
+
+      setCurrentView("dashboard");
+    } catch (error) {
+      console.error("Registration error:", error);
+      // For demo mode, also allow local registration
+      const mockUser = {
+        name: registerForm.name,
+        email: registerForm.email,
+        category: registerForm.category,
+        mobile: registerForm.mobile,
+        state: registerForm.state,
+        age: registerForm.age,
+        is_anonymous: false,
+        role: "user",
+      };
+
+      localStorage.setItem("amrasetu_user", JSON.stringify(mockUser));
+      setLoggedInUser(mockUser);
+      setErrors({});
+      showToast(`Welcome, ${registerForm.name}! (Demo Mode)`, "success");
+
+      // Reset form
+      setRegisterForm({
+        name: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+        mobile: "",
+        state: "",
+        age: "",
+        category: "Student",
+      });
+
+      setCurrentView("dashboard");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Validate and submit Login
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
 
@@ -254,43 +341,89 @@ function App() {
       return;
     }
 
-    // Standard dummy logic
-    let userCategory = "Student";
-    let userName = loginEmail.split("@")[0];
-    // Capitalize first letter
-    userName = userName.charAt(0).toUpperCase() + userName.slice(1);
+    setIsLoading(true);
+    try {
+      // Attempt login with the provided credentials
+      const result = await authService.loginWithEmailPassword(loginEmail, loginPassword);
+      setLoggedInUser(result.user);
+      setErrors({});
+      setLoginEmail("");
+      setLoginPassword("");
+      setCurrentView("dashboard");
+      showToast(`Welcome back, ${result.user.name}!`, "success");
+    } catch (error) {
+      console.error("Login error:", error);
+      // For demo purposes, also allow demo credentials
+      let userCategory = "Student";
+      let userName = loginEmail.split("@")[0];
+      userName = userName.charAt(0).toUpperCase() + userName.slice(1);
 
-    // Let them set category dynamically for dummy credentials
-    if (loginEmail.includes("farmer")) userCategory = "Farmer";
-    else if (loginEmail.includes("women") || loginEmail.includes("woman")) userCategory = "Woman Entrepreneur";
-    else if (loginEmail.includes("senior") || loginEmail.includes("elder")) userCategory = "Senior Citizen";
-    else if (loginEmail.includes("unemployed") || loginEmail.includes("job")) userCategory = "Unemployed";
-    else if (loginEmail.includes("startup") || loginEmail.includes("founder")) userCategory = "Startup Founder";
-    else if (loginEmail.includes("disability") || loginEmail.includes("divyang")) userCategory = "Person with Disability";
+      if (loginEmail.includes("farmer")) userCategory = "Farmer";
+      else if (loginEmail.includes("women") || loginEmail.includes("woman")) userCategory = "Woman Entrepreneur";
+      else if (loginEmail.includes("senior") || loginEmail.includes("elder")) userCategory = "Senior Citizen";
+      else if (loginEmail.includes("unemployed") || loginEmail.includes("job")) userCategory = "Unemployed";
+      else if (loginEmail.includes("startup") || loginEmail.includes("founder")) userCategory = "Startup Founder";
+      else if (loginEmail.includes("disability") || loginEmail.includes("divyang")) userCategory = "Person with Disability";
 
-    const mockUser = {
-      name: userName,
-      email: loginEmail,
-      category: userCategory,
-      mobile: "9876543210",
-      state: "Maharashtra",
-      age: "24",
-    };
+      const mockUser = {
+        name: userName,
+        email: loginEmail,
+        category: userCategory,
+        mobile: "9876543210",
+        state: "Maharashtra",
+        age: "24",
+        is_anonymous: false,
+        role: "user",
+      };
 
-    localStorage.setItem("amrasetu_user", JSON.stringify(mockUser));
-    setLoggedInUser(mockUser);
-    setErrors({});
+      localStorage.setItem("amrasetu_user", JSON.stringify(mockUser));
+      setLoggedInUser(mockUser);
+      setErrors({});
+      setLoginEmail("");
+      setLoginPassword("");
+      setCurrentView("dashboard");
+      showToast(`Welcome, ${mockUser.name}! (Demo Mode)`, "success");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    setLoginEmail("");
-    setLoginPassword("");
-    setCurrentView("dashboard");
+  // Show Toast Notification
+  const showToast = (message, type = "success", duration = 3000) => {
+    setToast({ visible: true, message, type });
+    setTimeout(() => {
+      setToast({ visible: false, message: "", type: "success" });
+    }, duration);
+  };
+
+  // Guest/Anonymous Login
+  const handleGuestLogin = async () => {
+    setIsLoading(true);
+    try {
+      const result = await authService.loginAsGuest();
+      setLoggedInUser(result.user);
+      setCurrentView("dashboard");
+      showToast(
+        result.localOnly
+          ? "Welcome! You're using guest mode locally."
+          : "Welcome! You're logged in as a guest.",
+        "success"
+      );
+    } catch (error) {
+      console.error("Guest login error:", error);
+      showToast(error.message || "Failed to login as guest. Please try again.", "error", 4000);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Perform Logout
   const handleLogout = () => {
-    localStorage.removeItem("amrasetu_user");
+    authService.logoutUser();
     setLoggedInUser(null);
     setCurrentView("guest");
+    navigate("/");
+    showToast("You've been logged out.", "info");
   };
 
   // Handle chatbot interactions
@@ -391,7 +524,7 @@ function App() {
       {/* NAVBAR */}
       <Navbar
         currentView={currentView}
-        setCurrentView={setCurrentView}
+        setCurrentView={navigateToView}
         loggedInUser={loggedInUser}
         handleLogout={handleLogout}
         savedSchemeIds={savedSchemeIds}
@@ -403,77 +536,196 @@ function App() {
 
       {/* MAIN ROUTER ENGINE */}
       <main className="flex-grow">
-        {currentView === "guest" && (
-          <Home
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            categories={categories}
-            filteredSchemes={filteredSchemes}
-            savedSchemeIds={savedSchemeIds}
-            onToggleSave={toggleBookmark}
-            onCheckDetail={setActiveSchemeDetail}
-          />
-        )}
+        <Suspense fallback={<div className="p-8 text-center font-black text-gray-600">Loading AmraSetu...</div>}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                {currentView === "guest" && (
+                  <Home
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    selectedCategory={selectedCategory}
+                    setSelectedCategory={setSelectedCategory}
+                    categories={categories}
+                    filteredSchemes={filteredSchemes}
+                    savedSchemeIds={savedSchemeIds}
+                    onToggleSave={toggleBookmark}
+                    onCheckDetail={setActiveSchemeDetail}
+                  />
+                )}
 
-        {currentView === "login" && (
-          <Login
-            loginEmail={loginEmail}
-            setLoginEmail={setLoginEmail}
-            loginPassword={loginPassword}
-            setLoginPassword={setLoginPassword}
-            handleLoginSubmit={handleLoginSubmit}
-            errors={errors}
-            setCurrentView={setCurrentView}
-          />
-        )}
+                {currentView === "login" && (
+                  <Login
+                    loginEmail={loginEmail}
+                    setLoginEmail={setLoginEmail}
+                    loginPassword={loginPassword}
+                    setLoginPassword={setLoginPassword}
+                    handleLoginSubmit={handleLoginSubmit}
+                    handleGuestLogin={handleGuestLogin}
+                    errors={errors}
+                    setCurrentView={navigateToView}
+                    isLoading={isLoading}
+                  />
+                )}
 
-        {currentView === "register" && (
-          <Register
-            registerForm={registerForm}
-            handleRegisterChange={handleRegisterChange}
-            handleRegisterSubmit={handleRegisterSubmit}
-            errors={errors}
-            setCurrentView={setCurrentView}
-            occupationCategories={occupationCategories}
-            indianStates={indianStates}
-            getPasswordStrength={getPasswordStrength}
-          />
-        )}
+                {currentView === "register" && (
+                  <Register
+                    registerForm={registerForm}
+                    handleRegisterChange={handleRegisterChange}
+                    handleRegisterSubmit={handleRegisterSubmit}
+                    errors={errors}
+                    setCurrentView={navigateToView}
+                    occupationCategories={occupationCategories}
+                    indianStates={indianStates}
+                    getPasswordStrength={getPasswordStrength}
+                    isLoading={isLoading}
+                  />
+                )}
 
-        {currentView === "dashboard" && loggedInUser && (
-          <Dashboard
-            loggedInUser={loggedInUser}
-            savedSchemeIds={savedSchemeIds}
-            recommendedSchemes={recommendedSchemes}
-            savedSchemesList={savedSchemesList}
-            filteredSchemes={filteredSchemes}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            categories={categories}
-            onToggleSave={toggleBookmark}
-            onCheckDetail={setActiveSchemeDetail}
-          />
-        )}
+                {currentView === "dashboard" && loggedInUser && (
+                  <Dashboard
+                    loggedInUser={loggedInUser}
+                    savedSchemeIds={savedSchemeIds}
+                    recommendedSchemes={recommendedSchemes}
+                    savedSchemesList={savedSchemesList}
+                    filteredSchemes={filteredSchemes}
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    selectedCategory={selectedCategory}
+                    setSelectedCategory={setSelectedCategory}
+                    categories={categories}
+                    onToggleSave={toggleBookmark}
+                    onCheckDetail={setActiveSchemeDetail}
+                  />
+                )}
 
-        {/* AI Assistant Section */}
-        <ChatbotSection
-          chatMessages={chatMessages}
-          chatInput={chatInput}
-          setChatInput={setChatInput}
-          isTyping={isTyping}
-          handleChatSubmit={handleChatSubmit}
-          handleQuickChatQuery={handleQuickChatQuery}
-        />
+                <ChatbotSection
+                  chatMessages={chatMessages}
+                  chatInput={chatInput}
+                  setChatInput={setChatInput}
+                  isTyping={isTyping}
+                  handleChatSubmit={handleChatSubmit}
+                  handleQuickChatQuery={handleQuickChatQuery}
+                />
+              </>
+            }
+          />
+          <Route path="/offices" element={<OfficesPage />} />
+          <Route path="/offices/search" element={<SearchOfficesPage />} />
+          <Route path="/offices/department/:departmentId" element={<DepartmentOfficesPage />} />
+          <Route path="/offices/:id" element={<OfficeDetailsPage />} />
+          <Route path="/schemes" element={<SchemesPage />} />
+          <Route path="/schemes/:id" element={<SchemeDetailsPage />} />
+          <Route path="/schemes/category/:category" element={<CategorySchemesPage />} />
+          <Route path="/complaints" element={<ComplaintsPage />} />
+          <Route
+            path="/complaints/create"
+            element={
+              <ProtectedRoute>
+                <CreateComplaintPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/complaints/my-complaints"
+            element={
+              <ProtectedRoute>
+                <MyComplaintsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/complaints/:id"
+            element={
+              <ProtectedRoute>
+                <ComplaintDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile/edit"
+            element={
+              <ProtectedRoute>
+                <EditProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <NotificationsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/feedback"
+            element={
+              <ProtectedRoute>
+                <FeedbackPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/help" element={<HelpPage />} />
+          <Route
+            path="/login"
+            element={
+              <Login
+                loginEmail={loginEmail}
+                setLoginEmail={setLoginEmail}
+                loginPassword={loginPassword}
+                setLoginPassword={setLoginPassword}
+                handleLoginSubmit={handleLoginSubmit}
+                handleGuestLogin={handleGuestLogin}
+                errors={errors}
+                setCurrentView={navigateToView}
+                isLoading={isLoading}
+              />
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              <Register
+                registerForm={registerForm}
+                handleRegisterChange={handleRegisterChange}
+                handleRegisterSubmit={handleRegisterSubmit}
+                errors={errors}
+                setCurrentView={navigateToView}
+                occupationCategories={occupationCategories}
+                indianStates={indianStates}
+                getPasswordStrength={getPasswordStrength}
+                isLoading={isLoading}
+              />
+            }
+          />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        </Suspense>
       </main>
 
       {/* Government Scheme Detail Modal */}
       <SchemeDetailModal
         activeSchemeDetail={activeSchemeDetail}
         setActiveSchemeDetail={setActiveSchemeDetail}
+      />
+
+      {/* Toast Notification */}
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        visible={toast.visible}
       />
 
       {/* Footer */}

@@ -1,5 +1,3 @@
-import React from "react";
-
 // List of Indian States for dropdown
 export const indianStates = [
   "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",

@@ -1,5 +1,3 @@
-import React from "react";
-
 function HeroSection({ searchQuery, setSearchQuery, setSelectedCategory }) {
   const handleQuickSearch = (query, category) => {
     setSearchQuery(query);

@@ -1,4 +1,3 @@
-import React from "react";
 import SchemeCard from "./SchemeCard";
 
 function SchemeSection({

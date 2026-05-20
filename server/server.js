@@ -5,6 +5,14 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught exception:", error);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled rejection:", reason);
+});
+
 const port = process.env.PORT || 5000;
 
 app.get("/health", (_req, res) => {

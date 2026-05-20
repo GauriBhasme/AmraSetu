@@ -1,5 +1,3 @@
-import React from "react";
-
 function Footer() {
   return (
     <footer className="bg-gray-900 border-t-4 border-orange-600 text-gray-400 py-16">

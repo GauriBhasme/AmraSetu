@@ -1,4 +1,4 @@
-import React from "react";
+import { Link } from "react-router-dom";
 
 function Navbar({
   currentView,
@@ -51,6 +51,7 @@ function Navbar({
               <>
                 <a href="#hero" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">Home</a>
                 <a href="#schemes" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">Browse Schemes</a>
+                <Link to="/offices" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">Offices</Link>
                 <a href="#ai-assistant" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">AmraSathi AI</a>
                 <a href="#stats" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">Our Impact</a>
               </>
@@ -69,6 +70,7 @@ function Navbar({
                   Saved Schemes ({savedSchemeIds.length})
                 </a>
                 <a href="#all-catalog" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">Explore All</a>
+                <Link to="/offices" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">Offices</Link>
                 <a href="#ai-assistant" className="text-gray-600 hover:text-orange-600 font-semibold transition-colors">AI Sathi</a>
               </>
             ) : (
@@ -85,11 +87,11 @@ function Navbar({
           <div className="hidden md:flex items-center space-x-4">
             {loggedInUser ? (
               <div className="flex items-center space-x-4">
-                <div className="bg-orange-50 border border-orange-100 rounded-xl px-4 py-2 flex items-center space-x-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+                <div className={`${loggedInUser.is_anonymous ? 'bg-blue-50 border-blue-100' : 'bg-orange-50 border-orange-100'} border rounded-xl px-4 py-2 flex items-center space-x-2`}>
+                  <span className={`h-2 w-2 rounded-full ${loggedInUser.is_anonymous ? 'bg-blue-500' : 'bg-emerald-500'}`}></span>
                   <span className="text-sm font-bold text-gray-700">{loggedInUser.name}</span>
-                  <span className="text-[10px] bg-orange-600 text-white font-extrabold px-2 py-0.5 rounded-full">
-                    {loggedInUser.category}
+                  <span className={`text-[10px] ${loggedInUser.is_anonymous ? 'bg-blue-600' : 'bg-orange-600'} text-white font-extrabold px-2 py-0.5 rounded-full`}>
+                    {loggedInUser.is_anonymous ? "Guest" : loggedInUser.category}
                   </span>
                 </div>
                 <button
@@ -153,6 +155,7 @@ function Navbar({
               <>
                 <a href="#hero" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">Home</a>
                 <a href="#schemes" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">Browse Schemes</a>
+                <Link to="/offices" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">Offices</Link>
                 <a href="#ai-assistant" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">AmraSathi AI</a>
               </>
             ) : loggedInUser ? (
@@ -164,6 +167,7 @@ function Navbar({
                 </div>
                 <a href="#saved-schemes" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">Saved Schemes ({savedSchemeIds.length})</a>
                 <a href="#all-catalog" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">Explore All Catalog</a>
+                <Link to="/offices" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">Offices</Link>
                 <a href="#ai-assistant" onClick={() => setMobileMenuOpen(false)} className="text-gray-700 hover:text-orange-600 font-semibold py-2">AI Sathi Help</a>
                 <button
                   onClick={() => {

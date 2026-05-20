@@ -1,5 +1,3 @@
-import React from "react";
-
 function SchemeDetailModal({ activeSchemeDetail, setActiveSchemeDetail }) {
   if (!activeSchemeDetail) return null;
 
