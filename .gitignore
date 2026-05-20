@@ -1,8 +1,8 @@
-./server/node_modules
+node_modules/
 .env
 dist
 coverage
 *.log
 *.tsbuildinfo
-*.json
+package-lock.json
 ./config/serviceAccountKey.json
