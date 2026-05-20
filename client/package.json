@@ -10,10 +10,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
+<<<<<<< HEAD
     "firebase": "^12.13.0",
     "lucide-react": "^1.16.0",
+=======
+    "@supabase/supabase-js": "^2.43.0",
+    "axios": "^1.6.2",
+>>>>>>> 8809bc7 (auth)
     "react": "^19.2.6",
-    "react-dom": "^19.2.6"
+    "react-dom": "^19.2.6",
+    "react-router-dom": "^6.20.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

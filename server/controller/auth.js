@@ -1,80 +1,118 @@
-import User from "../models/User.js";
+import { supabaseAdmin } from "../config/supabase.js";
+
+const userColumns =
+  "id,email,full_name,phone_number,language_preference,is_anonymous,is_verified,role,avatar_url,bio,address,city,state,pincode,created_at,updated_at";
+
+export const profilePayload = (authUser, overrides = {}) => {
+  const metadata = authUser?.user_metadata ?? {};
+
+  return {
+    id: authUser.id,
+    email: authUser.email ?? overrides.email ?? null,
+    full_name: overrides.full_name ?? overrides.name ?? metadata.full_name ?? metadata.name ?? "",
+    phone_number: overrides.phone_number ?? overrides.phone ?? metadata.phone_number ?? "",
+    language_preference: overrides.language_preference ?? overrides.languagePreference ?? "en",
+    is_anonymous: overrides.is_anonymous ?? overrides.isAnonymous ?? authUser.is_anonymous ?? false,
+    is_verified: overrides.is_verified ?? overrides.isVerified ?? Boolean(authUser.email_confirmed_at),
+    role:
+      overrides.role ??
+      (overrides.is_anonymous || overrides.isAnonymous || authUser.is_anonymous ? "guest" : "user"),
+    avatar_url: overrides.avatar_url ?? metadata.avatar_url ?? null,
+  };
+};
+
+export const upsertUserProfile = async (authUser, overrides = {}) => {
+  const { data, error } = await supabaseAdmin
+    .from("users")
+    .upsert(profilePayload(authUser, overrides), { onConflict: "id" })
+    .select(userColumns)
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+};
 
 export const registerOrUpdateUser = async (req, res) => {
   try {
-    const { firebaseUid, name, email, phone, isAnonymous, role } = req.body;
+    const authUser = {
+      id: req.user?.id ?? req.body.id,
+      email: req.user?.email ?? req.body.email,
+      user_metadata: req.body.user_metadata ?? {},
+      is_anonymous: req.body.is_anonymous ?? req.body.isAnonymous ?? false,
+      email_confirmed_at: req.body.email_confirmed_at,
+    };
 
-    if (!firebaseUid) {
-      return res.status(400).json({ message: "firebaseUid is required" });
+    if (!authUser.id) {
+      return res.status(400).json({ message: "Supabase user id is required" });
     }
 
-    let user = await User.findOne({ firebaseUid });
-
-    if (!user) {
-      user = await User.create({
-        firebaseUid,
-        name: name || "",
-        email: email || "",
-        phone: phone || "",
-        isAnonymous: isAnonymous || false,
-        role: role || (isAnonymous ? "guest" : "user"),
-      });
-    } else {
-      user.name = name ?? user.name;
-      user.email = email ?? user.email;
-      user.phone = phone ?? user.phone;
-      user.isAnonymous = isAnonymous ?? user.isAnonymous;
-      user.role = role ?? user.role;
-      await user.save();
-    }
+    const user = await upsertUserProfile(authUser, req.body);
 
     return res.status(200).json({
-      message: "User saved successfully",
+      message: "User profile saved",
       user,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Server error", error: error.message });
+    return res.status(500).json({ message: "Unable to save user profile", error: error.message });
   }
 };
 
 export const getCurrentUser = async (req, res) => {
   try {
-    const firebaseUid = req.user.uid;
+    const { data: user, error } = await supabaseAdmin
+      .from("users")
+      .select(userColumns)
+      .eq("id", req.user.id)
+      .single();
 
-    const user = await User.findOne({ firebaseUid });
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
+    if (error) {
+      return res.status(404).json({ message: "User profile not found", error: error.message });
     }
 
     return res.status(200).json({ user });
   } catch (error) {
-    return res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: "Unable to load user profile", error: error.message });
   }
 };
 
 export const upgradeUser = async (req, res) => {
   try {
-    const firebaseUid = req.user.uid;
-    const { name, phone, languagePreference } = req.body;
+    const {
+      full_name,
+      name,
+      phone_number,
+      phone,
+      language_preference,
+      languagePreference,
+      address,
+      city,
+      state,
+      pincode,
+    } = req.body;
 
-    const user = await User.findOneAndUpdate(
-      { firebaseUid },
-      {
-        $set: {
-          name,
-          phone,
-          languagePreference,
-          isAnonymous: false,
-          role: "verified_user",
-          isVerified: true,
-        },
-      },
-      { new: true }
-    );
+    const { data: user, error } = await supabaseAdmin
+      .from("users")
+      .update({
+        full_name: full_name ?? name ?? "",
+        phone_number: phone_number ?? phone ?? "",
+        language_preference: language_preference ?? languagePreference ?? "en",
+        address: address ?? null,
+        city: city ?? null,
+        state: state ?? null,
+        pincode: pincode ?? null,
+        is_anonymous: false,
+        is_verified: true,
+        role: "verified_user",
+      })
+      .eq("id", req.user.id)
+      .select(userColumns)
+      .single();
 
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
+    if (error) {
+      return res.status(404).json({ message: "User profile not found", error: error.message });
     }
 
     return res.status(200).json({
@@ -82,6 +120,6 @@ export const upgradeUser = async (req, res) => {
       user,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: "Unable to upgrade user", error: error.message });
   }
 };
