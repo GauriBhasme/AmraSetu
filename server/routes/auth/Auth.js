@@ -52,16 +52,24 @@ authRouter.post("/register", async (req, res) => {
 
 authRouter.post("/login", async (req, res) => {
   try {
+    console.log("=== LOGIN ENDPOINT CALLED ===");
+    console.log("Request body:", req.body);
+    
     const { email, password } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
+    console.log("Attempting Supabase signin for:", email);
+
     const { data, error } = await supabaseAuth.auth.signInWithPassword({ email, password });
 
+    console.log("Supabase response - error:", error, "data:", data ? "received" : "null");
+
     if (error) {
-      return res.status(401).json({ message: error.message });
+      console.error("Supabase error:", JSON.stringify(error));
+      return res.status(401).json({ message: error.message, error_details: error });
     }
 
     const profile = await upsertUserProfile(data.user, { role: "user", is_anonymous: false });
@@ -73,7 +81,8 @@ authRouter.post("/login", async (req, res) => {
       profile,
     });
   } catch (error) {
-    return res.status(500).json({ message: "Login failed", error: error.message });
+    console.error("===LOGIN ERROR===", error);
+    return res.status(500).json({ message: "Login failed", error: error.toString(), stack: error.stack });
   }
 });
 
