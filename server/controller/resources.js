@@ -26,7 +26,7 @@ const allowedResources = {
     adminWrite: true,
   },
   schemes: {
-    select: "*,departments(id,name)",
+    select: "*",
     create: [
       "title",
       "description",
@@ -61,7 +61,7 @@ const allowedResources = {
     adminWrite: true,
   },
   offices: {
-    select: "*,departments(id,name)",
+    select: "*",
     create: [
       "department_id",
       "name",
