@@ -11,6 +11,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import SchemesPage from "./pages/SchemesPage";
 import SavedPage from "./pages/SavedPage";
+import Profile from "./pages/Profile";
 
 // Context
 import { useApp } from "./context/AppContext";
@@ -717,6 +718,20 @@ function App() {
                 isTyping={isTyping}
                 handleChatSubmit={handleChatSubmit}
                 handleQuickChatQuery={handleQuickChatQuery}
+                selectedLanguage={selectedLanguage}
+                setSelectedLanguage={setSelectedLanguage}
+              />
+            }
+          />
+
+          {/* PROFILE PAGE */}
+          <Route
+            path="/profile"
+            element={
+              <Profile
+                loggedInUser={loggedInUser}
+                handleLogout={handleLogout}
+                savedSchemeIds={savedSchemeIds}
                 selectedLanguage={selectedLanguage}
                 setSelectedLanguage={setSelectedLanguage}
               />

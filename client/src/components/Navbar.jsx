@@ -125,17 +125,31 @@ function Navbar({
 
             {loggedInUser ? (
               <div className="flex items-center space-x-4">
-                <div className="bg-orange-50 dark:bg-neutral-800/80 border border-orange-100 dark:border-neutral-800 rounded-xl px-4 py-2 flex items-center space-x-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-
-                  <span className="text-sm font-bold text-gray-700 dark:text-neutral-200">
-                    {loggedInUser.name}
-                  </span>
-
-                  <span className="text-[10px] bg-orange-600 text-white font-extrabold px-2 py-0.5 rounded-full">
-                    {loggedInUser.category}
-                  </span>
-                </div>
+                {loggedInUser.isGuest ? (
+                  <div className="bg-gray-100 dark:bg-neutral-800/80 border border-gray-200 dark:border-neutral-800 rounded-xl px-4 py-2 flex items-center space-x-2">
+                    <span className="h-2 w-2 rounded-full bg-amber-500"></span>
+                    <span className="text-sm font-bold text-gray-600 dark:text-neutral-350">
+                      {loggedInUser.name}
+                    </span>
+                    <span className="text-[10px] bg-gray-500 text-white font-extrabold px-2 py-0.5 rounded-full">
+                      {loggedInUser.category}
+                    </span>
+                  </div>
+                ) : (
+                  <Link
+                    to="/profile"
+                    className="bg-orange-50 dark:bg-neutral-800/85 border border-orange-100 dark:border-neutral-750 hover:border-orange-500 dark:hover:border-orange-500 rounded-xl px-4 py-2 flex items-center space-x-2 hover:scale-102 transition-all cursor-pointer shadow-sm hover:shadow"
+                    title="View My Profile"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+                    <span className="text-sm font-bold text-gray-700 dark:text-neutral-200">
+                      {loggedInUser.name}
+                    </span>
+                    <span className="text-[10px] bg-orange-600 text-white font-extrabold px-2 py-0.5 rounded-full">
+                      {loggedInUser.category}
+                    </span>
+                  </Link>
+                )}
 
                 <button
                   onClick={handleLogout}
@@ -281,6 +295,16 @@ function Navbar({
                 >
                   Saved Schemes ({savedSchemeIds.length})
                 </Link>
+
+                {!loggedInUser.isGuest && (
+                  <Link
+                    to="/profile"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
+                  >
+                    My Profile
+                  </Link>
+                )}
 
                 <button
                   onClick={() => {
