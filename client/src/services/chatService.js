@@ -1,5 +1,11 @@
 //contains all logic to connect frontend to backend
 
-export const sendMsg = async (msg)=>{
+async function generateAIResponse(msg){
     return axios.post('/api/chat',{msg});
 }
+
+generateRecommendationResponse()
+
+moderateReview()
+
+translateResponse()

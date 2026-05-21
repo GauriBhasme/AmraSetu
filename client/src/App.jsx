@@ -1,9 +1,10 @@
 import React from "react"
+import Chatbot from './pages/Chatbot'
 
 function App() {
  
 
-     return<></>
+     return <Chatbot/>
 
 }
 
