@@ -1,8 +1,9 @@
 import React from "react";
 import HeroSection from "../components/HeroSection";
-import SchemeSection from "../components/SchemeSection";
+import StartChat from '../components/StartChat'
 
 function Home({
+  loggedInUser,
   searchQuery,
   setSearchQuery,
   selectedCategory,
@@ -17,13 +18,14 @@ function Home({
     <>
       {/* Hero Section */}
       <HeroSection
+        loggedInUser={loggedInUser}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         setSelectedCategory={setSelectedCategory}
       />
 
       {/* Impact Stats Section */}
-      <section id="stats" className="bg-orange-600 text-white py-12 relative overflow-hidden">
+      <section id="stats" className="bg-orange-600 dark:bg-neutral-900 text-white py-12 relative overflow-hidden dark:border-y dark:border-neutral-850">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center animate-fadeIn">
@@ -55,18 +57,7 @@ function Home({
         </div>
       </section>
 
-      {/* Schemes Grid Section */}
-      <SchemeSection
-        filteredSchemes={filteredSchemes}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-        categories={categories}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        savedSchemeIds={savedSchemeIds}
-        onToggleSave={onToggleSave}
-        onCheckDetail={onCheckDetail}
-      />
+      <StartChat loggedInUser={loggedInUser} />
     </>
   );
 }

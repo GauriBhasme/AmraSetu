@@ -3,12 +3,17 @@ import Navbar from "./components/Navbar";
 import ChatbotSection from "./components/ChatbotSection";
 import Footer from "./components/Footer";
 import SchemeDetailModal from "./components/SchemeDetailModal";
-
+import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 // Pages
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import SchemesPage from "./pages/SchemesPage";
+import SavedPage from "./pages/SavedPage";
+
+// Context
+import { useApp } from "./context/AppContext";
 
 // Services (static data)
 import {
@@ -19,6 +24,9 @@ import {
 } from "./services/schemeService";
 
 function App() {
+  const { theme } = useApp();
+  const navigate = useNavigate();
+  const location = useLocation();
   // Navigation View: "guest" | "login" | "register" | "dashboard"
   const [currentView, setCurrentView] = useState("guest");
 
@@ -41,11 +49,12 @@ function App() {
   // AI Chatbot messages and states
   const [chatInput, setChatInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState("English");
   const [chatMessages, setChatMessages] = useState([
     {
       id: 1,
       sender: "ai",
-      text: "Namaste! 🙏 I am AmraSathi, your digital scheme assistant. Tell me a bit about yourself (e.g., 'I am a college student' or 'I am a farmer') and I'll recommend the best schemes for you!",
+      text: "Namaste! I am AmraSathi, your digital scheme assistant. Tell me a bit about yourself (e.g., 'I am a college student' or 'I am a farmer') and I'll recommend the best schemes for you!",
       timestamp: "Just now",
     },
   ]);
@@ -90,6 +99,11 @@ function App() {
 
   // Save Bookmarks to localStorage when modified
   const toggleBookmark = (schemeId) => {
+    if (loggedInUser && loggedInUser.isGuest) {
+      alert("Bookmarks are only available for registered citizen profiles. Please register or login to save schemes!");
+      navigate("/login");
+      return;
+    }
     let updated;
     if (savedSchemeIds.includes(schemeId)) {
       updated = savedSchemeIds.filter((id) => id !== schemeId);
@@ -232,6 +246,7 @@ function App() {
     });
 
     setCurrentView("dashboard");
+    navigate("/dashboard");
   };
 
   // Validate and submit Login
@@ -284,6 +299,7 @@ function App() {
     setLoginEmail("");
     setLoginPassword("");
     setCurrentView("dashboard");
+    navigate("/dashboard");
   };
 
   // Perform Logout
@@ -291,14 +307,31 @@ function App() {
     localStorage.removeItem("amrasetu_user");
     setLoggedInUser(null);
     setCurrentView("guest");
+    navigate("/");
   };
 
-  // Handle chatbot interactions
-  const handleChatSubmit = (e) => {
-    e.preventDefault();
-    if (!chatInput.trim()) return;
+  // Perform Guest Login
+  const handleGuestLogin = () => {
+    const guestUser = {
+      name: "Guest Citizen",
+      email: "guest@amrasetu.gov.in",
+      category: "Guest Profile",
+      isGuest: true,
+      mobile: "N/A",
+      state: "N/A",
+      age: "N/A",
+    };
+    localStorage.setItem("amrasetu_user", JSON.stringify(guestUser));
+    setLoggedInUser(guestUser);
+    setErrors({});
+    setCurrentView("guest");
+    navigate("/");
+  };
 
-    const userText = chatInput.trim();
+  const submitChatQuery = async (text, language = selectedLanguage) => {
+    if (!text.trim()) return;
+
+    const userText = text.trim();
     const newMsg = {
       id: chatMessages.length + 1,
       sender: "user",
@@ -307,59 +340,27 @@ function App() {
     };
 
     setChatMessages((prev) => [...prev, newMsg]);
-    setChatInput("");
     setIsTyping(true);
 
-    // AI logic response simulation
-    setTimeout(() => {
-      let replyText =
-        "I see. Let me help search our government schemes database. Could you provide your state or specific area of interest?";
-      const lower = userText.toLowerCase();
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
+      const response = await fetch(`${apiUrl}/api/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: userText,
+          language: language,
+        }),
+      });
 
-      if (
-        lower.includes("student") ||
-        lower.includes("scholarship") ||
-        lower.includes("college") ||
-        lower.includes("study")
-      ) {
-        replyText =
-          "Perfect! Based on your interest in studies, we highly recommend looking into the 'Post-Matric Scholarship Scheme' or the 'PM Swavalamban Skill Certification'. Would you like me to display eligibility steps?";
-      } else if (
-        lower.includes("farmer") ||
-        lower.includes("farm") ||
-        lower.includes("kisan") ||
-        lower.includes("agriculture")
-      ) {
-        replyText =
-          "Namaste, Farmer Friend! 🌾 The 'PM-KISAN Samman Nidhi' is designed exactly for you, offering ₹6,000 direct benefit support annually in direct transfers. Make sure you have land records and Aadhaar linked!";
-      } else if (
-        lower.includes("business") ||
-        lower.includes("loan") ||
-        lower.includes("finance") ||
-        lower.includes("money") ||
-        lower.includes("entrepreneur")
-      ) {
-        replyText =
-          "Outstanding! To boost Indian startups and entrepreneurs, we offer the 'Stand-Up India Loan Scheme' providing unsecured bank credits up to ₹1 Crore. We also have specialized schemes for women entrepreneurs!";
-      } else if (
-        lower.includes("house") ||
-        lower.includes("flat") ||
-        lower.includes("housing") ||
-        lower.includes("pmay") ||
-        lower.includes("rent")
-      ) {
-        replyText =
-          "Under the 'Pradhan Mantri Awas Yojana', the government provides excellent home loan interest subsidies to ensure everyone gets a safe, high-quality family pucca house.";
-      } else if (
-        lower.includes("health") ||
-        lower.includes("hospital") ||
-        lower.includes("medical") ||
-        lower.includes("ayushman") ||
-        lower.includes("doctor")
-      ) {
-        replyText =
-          "For all healthcare needs, Ayushman Bharat health insurance provides up to ₹5 Lakh per family annually in absolute cashless hospitalization covers. You can get treated at any empaneled hospital without delay!";
+      if (!response.ok) {
+        throw new Error(`Server returned status code: ${response.status}`);
       }
+
+      const data = await response.json();
+      const replyText = data.reply;
 
       setChatMessages((prev) => [
         ...prev,
@@ -370,116 +371,468 @@ function App() {
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
+    } catch (error) {
+      console.error("Failed to fetch response from backend chat API:", error);
+
+      // Local fallback simulation if API/server is offline
+      setTimeout(() => {
+        let replyText = "";
+        const lower = userText.toLowerCase();
+
+        if (language === "Hindi") {
+          replyText = "मुझे समझ में आया। मुझे हमारे सरकारी योजना डेटाबेस को खोजने में आपकी मदद करने दें। क्या आप अपना राज्य या रुचि का विशिष्ट क्षेत्र प्रदान कर सकते हैं?";
+
+          if (
+            lower.includes("student") ||
+            lower.includes("scholarship") ||
+            lower.includes("college") ||
+            lower.includes("study") ||
+            lower.includes("छात्र") ||
+            lower.includes("पढ़ाई")
+          ) {
+            replyText =
+              "बढ़िया! पढ़ाई में आपकी रुचि के आधार पर, हम 'Post-Matric Scholarship Scheme' (उत्तर-मैट्रिक छात्रवृत्ति) या 'PM Swavalamban Skill Certification' की अत्यधिक अनुशंसा करते हैं। क्या आप पात्रता विवरण देखना चाहेंगे?";
+          } else if (
+            lower.includes("farmer") ||
+            lower.includes("farm") ||
+            lower.includes("kisan") ||
+            lower.includes("agriculture") ||
+            lower.includes("किसान") ||
+            lower.includes("खेती")
+          ) {
+            replyText =
+              "नमस्ते किसान मित्र! 🌾 'PM-KISAN Samman Nidhi' आपके लिए ही बनाई गई है, जो सीधे ₹6,000 की वार्षिक वित्तीय सहायता प्रदान करती है। सुनिश्चित करें कि आपके पास भूमि रिकॉर्ड और आधार लिंक हैं!";
+          } else if (
+            lower.includes("business") ||
+            lower.includes("loan") ||
+            lower.includes("finance") ||
+            lower.includes("money") ||
+            lower.includes("entrepreneur") ||
+            lower.includes("व्यापार") ||
+            lower.includes("ऋण")
+          ) {
+            replyText =
+              "उत्कृष्ट! भारतीय स्टार्टअप और उद्यमियों को बढ़ावा देने के लिए, हम 'Stand-Up India Loan Scheme' प्रदान करते हैं जो ₹1 करोड़ तक का असुरक्षित बैंक क्रेडिट प्रदान करती है। हमारे पास महिला उद्यमियों के लिए भी विशेष योजनाएं हैं!";
+          } else if (
+            lower.includes("house") ||
+            lower.includes("flat") ||
+            lower.includes("housing") ||
+            lower.includes("pmay") ||
+            lower.includes("rent") ||
+            lower.includes("घर") ||
+            lower.includes("आवास")
+          ) {
+            replyText =
+              "आवास योजना के तहत, सरकार यह सुनिश्चित करने के लिए ब्याज सब्सिडी प्रदान करती है कि हर परिवार को एक पक्का घर मिले।";
+          } else if (
+            lower.includes("health") ||
+            lower.includes("hospital") ||
+            lower.includes("medical") ||
+            lower.includes("ayushman") ||
+            lower.includes("doctor") ||
+            lower.includes("स्वास्थ्य") ||
+            lower.includes("अस्पताल")
+          ) {
+            replyText =
+              "स्वास्थ्य देखभाल के लिए, आयुष्मान भारत स्वास्थ्य बीमा प्रति परिवार ₹5 लाख तक का कैशलेस इलाज प्रदान करता है।";
+          }
+        } else if (language === "Marathi") {
+          replyText = "मला समजले. आमच्या सरकारी योजना डेटाबेसमध्ये शोधण्यात मला तुमची मदत करू द्या. तुम्ही तुमचे राज्य किंवा विशिष्ट आवडीचे क्षेत्र सांगू शकता का?";
+
+          if (
+            lower.includes("student") ||
+            lower.includes("scholarship") ||
+            lower.includes("college") ||
+            lower.includes("study") ||
+            lower.includes("विद्यार्थी") ||
+            lower.includes("शिक्षण")
+          ) {
+            replyText =
+              "उत्कृष्ट! आपल्या शिक्षणाच्या आवडीनुसार, आम्ही 'Post-Matric Scholarship Scheme' किंवा 'PM Swavalamban Skill Certification' ची शिफारस करतो. आपल्याला पात्रता निकष पाहायचे आहेत का?";
+          } else if (
+            lower.includes("farmer") ||
+            lower.includes("farm") ||
+            lower.includes("kisan") ||
+            lower.includes("agriculture") ||
+            lower.includes("शेतकरी") ||
+            lower.includes("शेती")
+          ) {
+            replyText =
+              "नमस्कार शेतकरी मित्र! 🌾 'PM-KISAN Samman Nidhi' तुमच्यासाठीच आहे, ज्यामध्ये प्रतिवर्ष ₹6,000 थेट मदत दिली जाते. तुमचे जमीन रेकॉर्ड आणि आधार लिंक असल्याची खात्री करा!";
+          } else if (
+            lower.includes("business") ||
+            lower.includes("loan") ||
+            lower.includes("finance") ||
+            lower.includes("money") ||
+            lower.includes("entrepreneur") ||
+            lower.includes("व्यवसाय") ||
+            lower.includes("कर्ज")
+          ) {
+            replyText =
+              "उत्कृष्ट! भारतीय स्टार्टअप आणि उद्योजकांना चालना देण्यासाठी, आम्ही 'Stand-Up India Loan Scheme' अंतर्गत ₹1 कोटी पर्यंत कर्ज पुरवतो. आमच्याकडे महिला उद्योजकांसाठी विशेष योजना आहेत!";
+          } else if (
+            lower.includes("house") ||
+            lower.includes("flat") ||
+            lower.includes("housing") ||
+            lower.includes("pmay") ||
+            lower.includes("rent") ||
+            lower.includes("घर") ||
+            lower.includes("घरकुल")
+          ) {
+            replyText =
+              "पंतप्रधान आवास योजनेअंतर्गत, प्रत्येकाला हक्काचे पक्के घर मिळावे यासाठी शासन गृहकर्ज व्याज सवलत प्रदान करते.";
+          } else if (
+            lower.includes("health") ||
+            lower.includes("hospital") ||
+            lower.includes("medical") ||
+            lower.includes("ayushman") ||
+            lower.includes("doctor") ||
+            lower.includes("आरोग्य") ||
+            lower.includes("दवाखाना")
+          ) {
+            replyText =
+              "आरोग्यविषयक गरजांसाठी, आयुष्मान भारत विमा योजनेअंतर्गत कुटुंबाला प्रतिवर्ष ₹5 लाखांपर्यंतचे मोफत उपचार मिळतात.";
+          }
+        } else {
+          // Default to English
+          replyText =
+            "I see. Let me help search our government schemes database. Could you provide your state or specific area of interest?";
+
+          if (
+            lower.includes("student") ||
+            lower.includes("scholarship") ||
+            lower.includes("college") ||
+            lower.includes("study")
+          ) {
+            replyText =
+              "Perfect! Based on your interest in studies, we highly recommend looking into the 'Post-Matric Scholarship Scheme' or the 'PM Swavalamban Skill Certification'. Would you like me to display eligibility steps?";
+          } else if (
+            lower.includes("farmer") ||
+            lower.includes("farm") ||
+            lower.includes("kisan") ||
+            lower.includes("agriculture")
+          ) {
+            replyText =
+              "Namaste, Farmer Friend! 🌾 The 'PM-KISAN Samman Nidhi' is designed exactly for you, offering ₹6,000 direct benefit support annually in direct transfers. Make sure you have land records and Aadhaar linked!";
+          } else if (
+            lower.includes("business") ||
+            lower.includes("loan") ||
+            lower.includes("finance") ||
+            lower.includes("money") ||
+            lower.includes("entrepreneur")
+          ) {
+            replyText =
+              "Outstanding! To boost Indian startups and entrepreneurs, we offer the 'Stand-Up India Loan Scheme' providing unsecured bank credits up to ₹1 Crore. We also have specialized schemes for women entrepreneurs!";
+          } else if (
+            lower.includes("house") ||
+            lower.includes("flat") ||
+            lower.includes("housing") ||
+            lower.includes("pmay") ||
+            lower.includes("rent")
+          ) {
+            replyText =
+              "Under the 'Pradhan Mantri Awas Yojana', the government provides excellent home loan interest subsidies to ensure everyone gets a safe, high-quality family pucca house.";
+          } else if (
+            lower.includes("health") ||
+            lower.includes("hospital") ||
+            lower.includes("medical") ||
+            lower.includes("ayushman") ||
+            lower.includes("doctor")
+          ) {
+            replyText =
+              "For all healthcare needs, Ayushman Bharat health insurance provides up to ₹5 Lakh per family annually in absolute cashless hospitalization covers. You can get treated at any empaneled hospital without delay!";
+          }
+        }
+
+        setChatMessages((prev) => [
+          ...prev,
+          {
+            id: prev.length + 1,
+            sender: "ai",
+            text: replyText,
+            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          },
+        ]);
+      }, 1000);
+    } finally {
       setIsTyping(false);
-    }, 1000);
+    }
+  };
+
+  // Handle chatbot interactions
+  const handleChatSubmit = (e) => {
+    e.preventDefault();
+    if (!chatInput.trim()) return;
+    submitChatQuery(chatInput);
+    setChatInput("");
   };
 
   // Quick Chat Suggestion Trigger
   const handleQuickChatQuery = (queryText) => {
-    setChatInput(queryText);
+    submitChatQuery(queryText);
+    setChatInput("");
     const scrollSection = document.getElementById("ai-assistant");
     if (scrollSection) {
       scrollSection.scrollIntoView({ behavior: "smooth" });
     }
   };
 
+  // Route-based Chat Trigger
+  useEffect(() => {
+    if (location.state && location.state.initialQuery) {
+      const query = location.state.initialQuery;
+      submitChatQuery(query);
+      // Clean up state immediately so it doesn't run again on navigate/reload/back
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, navigate]);
+
+  const showNavAndFooter = location.pathname !== "/chatbot";
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
-      {/* Sleek Top Accent Banner */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-orange-600 via-white to-emerald-600"></div>
+    <div className={`min-h-screen flex flex-col font-sans transition-colors duration-300 ${theme === "dark" ? "dark bg-neutral-950 text-neutral-100" : "bg-gray-50 text-gray-900"}`}>
 
-      {/* NAVBAR */}
-      <Navbar
-        currentView={currentView}
-        setCurrentView={setCurrentView}
-        loggedInUser={loggedInUser}
-        handleLogout={handleLogout}
-        savedSchemeIds={savedSchemeIds}
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-        setSelectedCategory={setSelectedCategory}
-        setSearchQuery={setSearchQuery}
-      />
-
-      {/* MAIN ROUTER ENGINE */}
-      <main className="flex-grow">
-        {currentView === "guest" && (
-          <Home
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            categories={categories}
-            filteredSchemes={filteredSchemes}
-            savedSchemeIds={savedSchemeIds}
-            onToggleSave={toggleBookmark}
-            onCheckDetail={setActiveSchemeDetail}
-          />
-        )}
-
-        {currentView === "login" && (
-          <Login
-            loginEmail={loginEmail}
-            setLoginEmail={setLoginEmail}
-            loginPassword={loginPassword}
-            setLoginPassword={setLoginPassword}
-            handleLoginSubmit={handleLoginSubmit}
-            errors={errors}
-            setCurrentView={setCurrentView}
-          />
-        )}
-
-        {currentView === "register" && (
-          <Register
-            registerForm={registerForm}
-            handleRegisterChange={handleRegisterChange}
-            handleRegisterSubmit={handleRegisterSubmit}
-            errors={errors}
-            setCurrentView={setCurrentView}
-            occupationCategories={occupationCategories}
-            indianStates={indianStates}
-            getPasswordStrength={getPasswordStrength}
-          />
-        )}
-
-        {currentView === "dashboard" && loggedInUser && (
-          <Dashboard
-            loggedInUser={loggedInUser}
-            savedSchemeIds={savedSchemeIds}
-            recommendedSchemes={recommendedSchemes}
-            savedSchemesList={savedSchemesList}
-            filteredSchemes={filteredSchemes}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            categories={categories}
-            onToggleSave={toggleBookmark}
-            onCheckDetail={setActiveSchemeDetail}
-          />
-        )}
-
-        {/* AI Assistant Section */}
-        <ChatbotSection
-          chatMessages={chatMessages}
-          chatInput={chatInput}
-          setChatInput={setChatInput}
-          isTyping={isTyping}
-          handleChatSubmit={handleChatSubmit}
-          handleQuickChatQuery={handleQuickChatQuery}
+      {showNavAndFooter && (
+        <Navbar
+          loggedInUser={loggedInUser}
+          handleLogout={handleLogout}
+          savedSchemeIds={savedSchemeIds}
+          mobileMenuOpen={mobileMenuOpen}
+          setMobileMenuOpen={setMobileMenuOpen}
+          setSelectedCategory={setSelectedCategory}
+          setSearchQuery={setSearchQuery}
         />
+      )}
+
+      <main className="flex-grow">
+
+        <Routes>
+
+          <Route
+            path="/"
+            element={
+              <Home
+                loggedInUser={loggedInUser}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                selectedCategory={selectedCategory}
+                setSelectedCategory={setSelectedCategory}
+                categories={categories}
+                filteredSchemes={filteredSchemes}
+                savedSchemeIds={savedSchemeIds}
+                onToggleSave={toggleBookmark}
+                onCheckDetail={setActiveSchemeDetail}
+              />
+            }
+          />
+
+          <Route
+            path="/login"
+            element={
+              <Login
+                loginEmail={loginEmail}
+                setLoginEmail={setLoginEmail}
+                loginPassword={loginPassword}
+                setLoginPassword={setLoginPassword}
+                handleLoginSubmit={handleLoginSubmit}
+                errors={errors}
+                onGuestLogin={handleGuestLogin}
+              />
+            }
+          />
+
+          <Route
+            path="/register"
+            element={
+              <Register
+                registerForm={registerForm}
+                handleRegisterChange={handleRegisterChange}
+                handleRegisterSubmit={handleRegisterSubmit}
+                errors={errors}
+                occupationCategories={occupationCategories}
+                indianStates={indianStates}
+                getPasswordStrength={getPasswordStrength}
+              />
+            }
+          />
+
+          <Route
+            path="/dashboard"
+            element={
+              <Dashboard
+                loggedInUser={loggedInUser}
+                savedSchemeIds={savedSchemeIds}
+                recommendedSchemes={recommendedSchemes}
+                savedSchemesList={savedSchemesList}
+                filteredSchemes={filteredSchemes}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                selectedCategory={selectedCategory}
+                setSelectedCategory={setSelectedCategory}
+                categories={categories}
+                onToggleSave={toggleBookmark}
+                onCheckDetail={setActiveSchemeDetail}
+              />
+            }
+          />
+
+          {/* SAVED SCHEMES ROUTE */}
+          <Route
+            path="/saved"
+            element={
+              <SavedPage
+                savedSchemesList={savedSchemesList}
+                onToggleSave={toggleBookmark}
+                onCheckDetail={setActiveSchemeDetail}
+              />
+            }
+          />
+
+          {/* NEW PAGE */}
+          <Route
+            path="/schemes"
+            element={
+              <SchemesPage
+                filteredSchemes={filteredSchemes}
+                savedSchemeIds={savedSchemeIds}
+                onToggleSave={toggleBookmark}
+                onCheckDetail={setActiveSchemeDetail}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                selectedCategory={selectedCategory}
+                setSelectedCategory={setSelectedCategory}
+                categories={categories}
+              />
+            }
+          />
+
+          {/* CHATBOT PAGE */}
+          <Route
+            path="/chatbot"
+            element={
+              <ChatbotSection
+                chatMessages={chatMessages}
+                chatInput={chatInput}
+                setChatInput={setChatInput}
+                isTyping={isTyping}
+                handleChatSubmit={handleChatSubmit}
+                handleQuickChatQuery={handleQuickChatQuery}
+                selectedLanguage={selectedLanguage}
+                setSelectedLanguage={setSelectedLanguage}
+              />
+            }
+          />
+
+        </Routes>
+
       </main>
 
-      {/* Government Scheme Detail Modal */}
       <SchemeDetailModal
         activeSchemeDetail={activeSchemeDetail}
         setActiveSchemeDetail={setActiveSchemeDetail}
       />
 
-      {/* Footer */}
-      <Footer />
+      {showNavAndFooter && <Footer />}
     </div>
   );
+
+
+  //   <div className="min-h-screen bg-gray-50 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
+  //     {/* Sleek Top Accent Banner */}
+  //     <div className="h-1.5 w-full bg-gradient-to-r from-orange-600 via-white to-emerald-600"></div>
+
+  //     {/* NAVBAR */}
+  //     <Navbar
+  //       currentView={currentView}
+  //       setCurrentView={setCurrentView}
+  //       loggedInUser={loggedInUser}
+  //       handleLogout={handleLogout}
+  //       savedSchemeIds={savedSchemeIds}
+  //       mobileMenuOpen={mobileMenuOpen}
+  //       setMobileMenuOpen={setMobileMenuOpen}
+  //       setSelectedCategory={setSelectedCategory}
+  //       setSearchQuery={setSearchQuery}
+  //     />
+
+  //     {/* MAIN ROUTER ENGINE */}
+  //     <main className="flex-grow">
+  //       {currentView === "guest" && (
+  //         <Home
+  //           searchQuery={searchQuery}
+  //           setSearchQuery={setSearchQuery}
+  //           selectedCategory={selectedCategory}
+  //           setSelectedCategory={setSelectedCategory}
+  //           categories={categories}
+  //           filteredSchemes={filteredSchemes}
+  //           savedSchemeIds={savedSchemeIds}
+  //           onToggleSave={toggleBookmark}
+  //           onCheckDetail={setActiveSchemeDetail}
+  //         />
+  //       )}
+
+  //       {currentView === "login" && (
+  //         <Login
+  //           loginEmail={loginEmail}
+  //           setLoginEmail={setLoginEmail}
+  //           loginPassword={loginPassword}
+  //           setLoginPassword={setLoginPassword}
+  //           handleLoginSubmit={handleLoginSubmit}
+  //           errors={errors}
+  //           setCurrentView={setCurrentView}
+  //         />
+  //       )}
+
+  //       {currentView === "register" && (
+  //         <Register
+  //           registerForm={registerForm}
+  //           handleRegisterChange={handleRegisterChange}
+  //           handleRegisterSubmit={handleRegisterSubmit}
+  //           errors={errors}
+  //           setCurrentView={setCurrentView}
+  //           occupationCategories={occupationCategories}
+  //           indianStates={indianStates}
+  //           getPasswordStrength={getPasswordStrength}
+  //         />
+  //       )}
+
+  //       {currentView === "dashboard" && loggedInUser && (
+  //         <Dashboard
+  //           loggedInUser={loggedInUser}
+  //           savedSchemeIds={savedSchemeIds}
+  //           recommendedSchemes={recommendedSchemes}
+  //           savedSchemesList={savedSchemesList}
+  //           filteredSchemes={filteredSchemes}
+  //           searchQuery={searchQuery}
+  //           setSearchQuery={setSearchQuery}
+  //           selectedCategory={selectedCategory}
+  //           setSelectedCategory={setSelectedCategory}
+  //           categories={categories}
+  //           onToggleSave={toggleBookmark}
+  //           onCheckDetail={setActiveSchemeDetail}
+  //         />
+  //       )}
+
+  //       {/* AI Assistant Section */}
+  //       <ChatbotSection
+  //         chatMessages={chatMessages}
+  //         chatInput={chatInput}
+  //         setChatInput={setChatInput}
+  //         isTyping={isTyping}
+  //         handleChatSubmit={handleChatSubmit}
+  //         handleQuickChatQuery={handleQuickChatQuery}
+  //       />
+  //     </main>
+
+  //     {/* Government Scheme Detail Modal */}
+  //     <SchemeDetailModal
+  //       activeSchemeDetail={activeSchemeDetail}
+  //       setActiveSchemeDetail={setActiveSchemeDetail}
+  //     />
+
+  //     {/* Footer */}
+  //     <Footer />
+  //   </div>
+  // );
 }
 
 export default App;

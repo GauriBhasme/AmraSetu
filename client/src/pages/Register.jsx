@@ -1,11 +1,11 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 function Register({
   registerForm,
   handleRegisterChange,
   handleRegisterSubmit,
   errors,
-  setCurrentView,
   occupationCategories,
   indianStates,
   getPasswordStrength,
@@ -231,12 +231,12 @@ function Register({
           {/* Switch to Login */}
           <div className="border-t border-white/10 mt-6 pt-6 text-center text-sm">
             <span className="text-white/60">Already registered?</span>{" "}
-            <button
-              onClick={() => setCurrentView("login")}
+            <Link
+              to="/login"
               className="text-orange-400 hover:text-orange-350 font-bold hover:underline cursor-pointer"
             >
               Sign In
-            </button>
+            </Link>
           </div>
         </div>
       </div>

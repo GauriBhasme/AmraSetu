@@ -1,4 +1,6 @@
 import React from "react";
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 
 function Login({
   loginEmail,
@@ -7,8 +9,21 @@ function Login({
   setLoginPassword,
   handleLoginSubmit,
   errors,
-  setCurrentView,
+  onGuestLogin,
 }) {
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleGuestLogin = () => {
+    if (onGuestLogin) {
+      onGuestLogin();
+    } else {
+      navigate("/");
+    }
+  };
+
+  
   return (
     <section className="relative min-h-[calc(100vh-80px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-orange-950 via-orange-900 to-amber-950 overflow-hidden">
       {/* Visual background elements */}
@@ -83,16 +98,23 @@ function Login({
               Authenticate Account
             </button>
           </form>
+          <button 
+            type="button" 
+            onClick={handleGuestLogin} 
+            className="w-full mt-2 py-2 text-center text-xs font-bold text-orange-200 hover:text-white transition duration-205 cursor-pointer"
+          >
+            Continue as Guest
+          </button>
 
           {/* Switch to Register */}
           <div className="border-t border-white/10 mt-6 pt-6 text-center text-sm">
             <span className="text-white/60">New to the unified platform?</span>{" "}
-            <button
-              onClick={() => setCurrentView("register")}
+            <Link
+              to="/register"
               className="text-orange-400 hover:text-orange-350 font-bold hover:underline cursor-pointer"
             >
               Register Profile
-            </button>
+            </Link>
           </div>
 
           {/* Help tip */}

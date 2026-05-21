@@ -2,7 +2,7 @@ import React from "react";
 
 function Footer() {
   return (
-    <footer className="bg-gray-900 border-t-4 border-orange-600 text-gray-400 py-16">
+    <footer className="bg-neutral-900 dark:bg-neutral-950 border-t border-orange-600 dark:border-neutral-900 text-gray-400 dark:text-neutral-500 py-16 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-12 mb-12">
           {/* Column 1 - Brand Info */}

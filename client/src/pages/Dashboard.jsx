@@ -1,6 +1,7 @@
 import React from "react";
 import SearchBar from "../components/SearchBar";
 import SchemeCard from "../components/SchemeCard";
+import { Link } from "react-router-dom";
 
 function Dashboard({
   loggedInUser,
@@ -16,9 +17,42 @@ function Dashboard({
   onToggleSave,
   onCheckDetail,
 }) {
+  if (loggedInUser && loggedInUser.isGuest) {
+    return (
+      <section className="bg-gray-50 dark:bg-neutral-950 min-h-screen py-16 flex items-center justify-center transition-colors duration-300">
+        <div className="max-w-md w-full bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl p-8 shadow-2xl text-center">
+          <div className="bg-orange-50 dark:bg-neutral-850 p-4 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
+            <svg className="w-8 h-8 text-orange-600 dark:text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v3m0-3h3m-3 0H9m12-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">Registered Citizens Only</h2>
+          <p className="text-sm text-gray-500 dark:text-neutral-450 mb-6">
+            The personalized eligibility dashboard is reserved for verified citizen profiles. Please register to match schemes automatically.
+          </p>
+          <div className="space-y-3">
+            <Link
+              to="/register"
+              className="block w-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold py-3 rounded-xl transition duration-200 shadow-md cursor-pointer text-center"
+            >
+              Register Profile Now
+            </Link>
+            <Link
+              to="/schemes"
+              className="block w-full bg-gray-100 hover:bg-gray-200 dark:bg-neutral-800 dark:hover:bg-neutral-750 text-gray-700 dark:text-neutral-250 font-bold py-3 rounded-xl transition duration-200 cursor-pointer text-center"
+            >
+              Browse Schemes (View-Only)
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="bg-gray-50 min-h-screen py-10">
+    <section className="bg-gray-50 dark:bg-neutral-950 min-h-screen py-10 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        
         {/* Dashboard Welcome Header Card */}
         <div className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden">
           <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
@@ -43,9 +77,9 @@ function Dashboard({
               Saved Schemes Bookmarks
             </span>
             <span className="text-3xl font-black mt-1">{savedSchemeIds.length}</span>
-            <a href="#saved-schemes" className="text-xs text-amber-100 font-bold hover:underline mt-2">
+            <Link to="/saved" className="text-xs text-amber-100 font-bold hover:underline mt-2">
               View Saved List →
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -58,8 +92,8 @@ function Dashboard({
               </svg>
             </div>
             <div>
-              <h3 className="text-2xl font-black text-gray-900">Personalized Schemes For You</h3>
-              <p className="text-sm text-gray-500">
+              <h3 className="text-2xl font-black text-gray-900 dark:text-white">Personalized Schemes For You</h3>
+              <p className="text-sm text-gray-500 dark:text-neutral-400">
                 Highly matched programs curated from your profile category: <strong>{loggedInUser.category}</strong>
               </p>
             </div>
@@ -79,14 +113,14 @@ function Dashboard({
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl p-8 border border-gray-200 text-center text-sm text-gray-500">
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl p-8 border border-gray-200 dark:border-neutral-800 text-center text-sm text-gray-500 dark:text-neutral-400 shadow-sm">
               No exact matching schemes for your category. Check back soon as new portals connect daily!
             </div>
           )}
         </div>
 
         {/* ==================== 2. SAVED SCHEMES / BOOKMARKS SECTION ==================== */}
-        <div id="saved-schemes" className="space-y-6 pt-6 border-t border-gray-200 scroll-mt-24">
+        <div id="saved-schemes" className="space-y-6 pt-6 border-t border-gray-200 dark:border-neutral-850 scroll-mt-24">
           <div className="flex items-center space-x-3">
             <div className="bg-orange-600 text-white p-2 rounded-xl">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -94,8 +128,8 @@ function Dashboard({
               </svg>
             </div>
             <div>
-              <h3 className="text-2xl font-black text-gray-900">Your Saved Welfare Schemes</h3>
-              <p className="text-sm text-gray-500">
+              <h3 className="text-2xl font-black text-gray-900 dark:text-white">Your Saved Welfare Schemes</h3>
+              <p className="text-sm text-gray-500 dark:text-neutral-400">
                 Bookmark schemes in the catalog to prepare applications or track status here.
               </p>
             </div>
@@ -115,26 +149,28 @@ function Dashboard({
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl p-10 border border-dashed border-gray-300 text-center max-w-xl mx-auto shadow-sm">
-              <svg className="w-12 h-12 text-gray-450 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-              </svg>
-              <h4 className="text-base font-bold text-gray-900 mb-1">No bookmarked schemes</h4>
-              <p className="text-xs text-gray-500 mb-4">
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl p-10 border border-dashed border-gray-300 dark:border-neutral-800 text-center max-w-xl mx-auto shadow-sm">
+              <div className="bg-orange-50 dark:bg-neutral-800 p-3 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
+                <svg className="w-6 h-6 text-orange-650 dark:text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                </svg>
+              </div>
+              <h4 className="text-base font-bold text-gray-900 dark:text-white mb-1">No bookmarked schemes</h4>
+              <p className="text-xs text-gray-500 dark:text-neutral-400 mb-4">
                 Browse schemes and click the bookmark ribbon icon to save your high-interest opportunities here.
               </p>
-              <a
-                href="#all-catalog"
-                className="bg-orange-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-orange-700 transition inline-block cursor-pointer"
+              <Link
+                to="/schemes"
+                className="bg-orange-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-orange-700 transition inline-block cursor-pointer shadow-sm"
               >
                 Browse All Schemes
-              </a>
+              </Link>
             </div>
           )}
         </div>
 
         {/* ==================== 3. SEARCH AND FILTER WHOLE CATALOG ==================== */}
-        <div id="all-catalog" className="space-y-6 pt-6 border-t border-gray-200 scroll-mt-24">
+        <div id="all-catalog" className="space-y-6 pt-6 border-t border-gray-200 dark:border-neutral-850 scroll-mt-24">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="flex items-center space-x-3">
               <div className="bg-orange-600 text-white p-2 rounded-xl">
@@ -143,8 +179,8 @@ function Dashboard({
                 </svg>
               </div>
               <div>
-                <h3 className="text-2xl font-black text-gray-900">Explore Unified Scheme Catalog</h3>
-                <p className="text-sm text-gray-500">Live search central, state, and regional directories instantly.</p>
+                <h3 className="text-2xl font-black text-gray-900 dark:text-white">Explore Unified Scheme Catalog</h3>
+                <p className="text-sm text-gray-500 dark:text-neutral-400">Live search central, state, and regional directories instantly.</p>
               </div>
             </div>
           </div>
@@ -173,32 +209,32 @@ function Dashboard({
               ))}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl p-10 border border-gray-250 text-center max-w-md mx-auto">
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl p-10 border border-gray-200 dark:border-neutral-850 text-center max-w-md mx-auto text-gray-550 dark:text-neutral-400 shadow-sm">
               No schemes match your query. Try resetting filters.
             </div>
           )}
         </div>
 
         {/* ==================== 4. AI ASSISTANT SHORTCUT CARD ==================== */}
-        <div className="bg-orange-50 border border-orange-100 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shadow-sm">
+        <div className="bg-orange-50 dark:bg-neutral-900 border border-orange-100 dark:border-neutral-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shadow-sm">
           <div className="space-y-2">
-            <span className="text-[10px] uppercase font-bold bg-orange-200/60 border border-orange-200 text-orange-850 px-3 py-1 rounded-full">
+            <span className="text-[10px] uppercase font-bold bg-orange-200/60 dark:bg-neutral-850 border border-orange-200 dark:border-neutral-800 text-orange-850 dark:text-orange-350 px-3 py-1 rounded-full">
               🤖 Dynamic Virtual Guide
             </span>
-            <h3 className="text-xl sm:text-2xl font-black text-gray-900 leading-tight">
+            <h3 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white leading-tight">
               Instant Eligibility Search with AmraSathi AI
             </h3>
-            <p className="text-sm text-gray-650 max-w-xl">
+            <p className="text-sm text-gray-600 dark:text-neutral-400 max-w-xl">
               Ask natural questions like "Am I eligible for scholarship as a 20 year old student?" or "Can a startup
               founder get low interest credit lines?". Get instant matched results.
             </p>
           </div>
-          <a
-            href="#ai-assistant"
+          <Link
+            to="/chatbot"
             className="bg-orange-600 hover:bg-orange-700 text-white font-black px-6 py-3 rounded-xl text-sm transition shadow-md hover:shadow-lg inline-block text-center shrink-0 cursor-pointer"
           >
             Start Chatting Now
-          </a>
+          </Link>
         </div>
       </div>
     </section>
