@@ -58,45 +58,73 @@ export const syncProfile = async (session, profile = {}) => {
 };
 
 export const loginWithEmail = async (email, password) => {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw error;
+  const response = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || "Login failed");
+  }
+
+  const data = await response.json();
+  
+  // Set the session in Supabase client
+  if (data.session) {
+    await supabase.auth.setSession(data.session);
+  }
+  
   return data;
 };
 
 export const signupWithEmail = async (email, password, profile = {}) => {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: profile.full_name ?? profile.name ?? "",
-        phone_number: profile.phone_number ?? profile.phone ?? "",
-        language_preference: profile.language_preference ?? "en",
-      },
-    },
+  const response = await fetch(`${API_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password,
+      full_name: profile.full_name ?? profile.name ?? "",
+      phone_number: profile.phone_number ?? profile.phone ?? "",
+      language_preference: profile.language_preference ?? "en",
+    }),
   });
 
-  if (error) throw error;
-
-  if (data.session) {
-    await syncProfile(data.session, { ...profile, role: "user", is_anonymous: false });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || "Registration failed");
   }
 
+  const data = await response.json();
+  
+  // Set the session in Supabase client
+  if (data.session) {
+    await supabase.auth.setSession(data.session);
+  }
+  
   return data;
 };
 
 export const anonymousLogin = async () => {
-  const { data, error } = await supabase.auth.signInAnonymously();
-  if (error) throw error;
+  const response = await fetch(`${API_URL}/auth/anonymous`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
 
-  if (data.session) {
-    await syncProfile(data.session, {
-      full_name: "Guest",
-      is_anonymous: true,
-      role: "guest",
-    });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || "Anonymous login failed");
   }
 
+  const data = await response.json();
+  
+  // Set the session in Supabase client
+  if (data.session) {
+    await supabase.auth.setSession(data.session);
+  }
+  
   return data;
 };
 
