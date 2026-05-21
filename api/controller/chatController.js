@@ -4,8 +4,7 @@ from "../services/intentService.js";
 import { extractEntities }
 from "../services/entityExtractor.js";
 
-import { searchData }
-from "../services/searchService.js";
+
 
 import { rankResults }
 from "../services/rankingService.js";
