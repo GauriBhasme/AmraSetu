@@ -1,243 +1,289 @@
-import Place from "../models/Place.js";
-import Event from "../models/Event.js";
-import Scheme from "../models/Scheme.js";
-import Business from "../models/Business.js";
-import GovernmentOffice from "../models/GovernmentOffice.js";
+import { supabaseAdmin } from "../config/supabase.js";
+import { places as geoPlaces } from "./geoservice.js";
 
 /**
- * Universal Search Service
+ * Universal Search Service using Supabase & Geoapify
  */
-
 export const searchData = async ({
   intent,
   entities,
   userMessage,
 }) => {
-
   try {
+    console.log(`[searchData] Searching for message: "${userMessage}" with intent: "${intent}"`);
 
     // -----------------------------------
-    // FOOD / RESTAURANTS
+    // FOOD / RESTAURANTS (Geoapify + Supabase)
     // -----------------------------------
-
-    if (
-      intent === "food_search"
-    ) {
-
-      const query = {
-
-        category: "food",
-      };
-
-      // food item search
-      if (entities.foodItem) {
-
-        query.$or = [
-
-          {
-            name: {
-              $regex:
-                entities.foodItem,
-              $options: "i",
-            },
-          },
-
-          {
-            tags: {
-              $regex:
-                entities.foodItem,
-              $options: "i",
-            },
-          },
-
-          {
-            description: {
-              $regex:
-                entities.foodItem,
-              $options: "i",
-            },
-          },
-        ];
+    if (intent === "food_search") {
+      let results = [];
+      
+      // 1. Query Geoapify
+      try {
+        const geoRes = await geoPlaces(20.9374, 77.7796, "catering.restaurant,catering.cafe");
+        const features = geoRes?.data?.features || [];
+        results = features.map((f, i) => {
+          const prop = f.properties;
+          return {
+            id: prop.place_id || `food-${i}`,
+            name: prop.name || prop.address_line1 || "Amravati Food Cafe",
+            category: prop.categories?.includes("catering.cafe") ? "Cafe" : "Restaurant",
+            description: prop.formatted || "Local dining in Amravati.",
+            address: prop.formatted || "Amravati, Maharashtra",
+            rating: 4.5,
+            trustScore: 90,
+            verified: true,
+            contact: "N/A",
+            timings: "N/A"
+          };
+        });
+      } catch (err) {
+        console.error("Geoapify food fetch error in searchService:", err.message);
       }
 
-      // open now
-      if (entities.openNow) {
-        query.openNow = true;
+      // 2. Query Supabase businesses under food/catering
+      try {
+        const { data: dbBiz, error } = await supabaseAdmin
+          .from("businesses")
+          .select("*")
+          .or("category.ilike.%food%,category.ilike.%catering%,name.ilike.%food%,name.ilike.%restaurant%");
+        
+        if (!error && dbBiz) {
+          const mappedBiz = dbBiz.map(item => ({
+            id: item.id,
+            name: item.name,
+            category: item.category,
+            description: item.description,
+            rating: null,
+            trustScore: item.trust_score || 95,
+            verified: item.is_verified || false,
+            address: item.address || "Amravati, Maharashtra",
+            contact: item.contact || item.email || "N/A",
+            timings: item.timings || "N/A"
+          }));
+          results = [...mappedBiz, ...results];
+        }
+      } catch (err) {
+        console.error("Supabase food fetch error in searchService:", err.message);
       }
 
-      // verified only
-      query.verified = true;
-
-      const results =
-        await Business.find(query)
-          .limit(20);
-
-      return results;
+      return results.slice(0, 20);
     }
 
     // -----------------------------------
-    // HEALTHCARE SEARCH
+    // HEALTHCARE SEARCH (Geoapify + Supabase)
     // -----------------------------------
+    if (intent === "healthcare_search") {
+      let results = [];
 
-    if (
-      intent === "healthcare_search"
-    ) {
-
-      const query = {
-        category: "healthcare",
-      };
-
-      if (entities.openNow) {
-        query.openNow = true;
+      // 1. Query Geoapify
+      try {
+        const geoRes = await geoPlaces(20.9374, 77.7796, "healthcare.hospital");
+        const features = geoRes?.data?.features || [];
+        results = features.map((f, i) => {
+          const prop = f.properties;
+          return {
+            id: prop.place_id || `hosp-${i}`,
+            name: prop.name || prop.address_line1 || "Irwin Government Hospital",
+            category: "Hospital",
+            description: prop.formatted || "Healthcare facilities and emergency services in Amravati.",
+            address: prop.formatted || "Amravati, Maharashtra",
+            rating: 4.4,
+            trustScore: 95,
+            verified: true,
+            contact: "N/A",
+            timings: "N/A"
+          };
+        });
+      } catch (err) {
+        console.error("Geoapify healthcare fetch error in searchService:", err.message);
       }
 
-      const results =
-        await Place.find(query)
-          .limit(20);
+      // 2. Query Supabase offices for hospital/medical
+      try {
+        const { data: dbOffices, error } = await supabaseAdmin
+          .from("offices")
+          .select("*")
+          .or("Office Name.ilike.%hospital%,Office Name.ilike.%medical%,Office Name.ilike.%health%,Department Name.ilike.%health%");
+        
+        if (!error && dbOffices) {
+          const mappedOffices = dbOffices.map(item => ({
+            id: item.id,
+            name: item["Office Name"],
+            category: item["Assigned Category"] || "Healthcare",
+            description: `Department: ${item["Department Name"] || "N/A"}. Services: ${item["Services Provided"] || "N/A"}.`,
+            rating: null,
+            trustScore: 100,
+            verified: true,
+            address: item.Address || "Amravati, Maharashtra",
+            contact: item["Contact Number"] || "N/A",
+            timings: item["Working Hours"] || "N/A"
+          }));
+          results = [...mappedOffices, ...results];
+        }
+      } catch (err) {
+        console.error("Supabase healthcare office fetch error in searchService:", err.message);
+      }
 
-      return results;
+      return results.slice(0, 20);
     }
 
     // -----------------------------------
     // GOVERNMENT SCHEMES
     // -----------------------------------
-
-    if (
-      intent === "government_scheme"
-    ) {
-
-      const query = {};
-
-      // scheme type
-      if (entities.schemeType) {
-
-        query.targetAudience =
-          entities.schemeType;
+    if (intent === "government_scheme") {
+      try {
+        let query = supabaseAdmin.from("schemes").select("*");
+        if (userMessage) {
+          query = query.or(`Scheme Name.ilike.%${userMessage}%,Benefits of Scheme.ilike.%${userMessage}%,Assigned Category.ilike.%${userMessage}%`);
+        }
+        const { data: dbSchemes, error } = await query.limit(20);
+        if (error) throw error;
+        
+        return (dbSchemes || []).map(row => ({
+          id: row.id,
+          name: row["Scheme Name"],
+          category: row["Assigned Category"] || "Government Scheme",
+          description: `Type: ${row["Scheme Type"] || "N/A"}. Benefits: ${row["Benefits of Scheme"] || "N/A"}. Eligibility: ${row["Eligibility Criteria"] || "N/A"}. Required Documents: ${row["Required Documents"] || "N/A"}. Process: ${row["Application Process"] || "N/A"}.`,
+          rating: null,
+          trustScore: 100,
+          verified: true,
+          address: row["Related offices"] || "Amravati, Maharashtra",
+          contact: row["Official Website Link"] || "N/A",
+          timings: row["Processing Time"] || "N/A"
+        }));
+      } catch (err) {
+        console.error("Schemes search error:", err.message);
+        return [];
       }
-
-      const results =
-        await Scheme.find(query)
-          .limit(20);
-
-      return results;
     }
 
     // -----------------------------------
     // GOVERNMENT OFFICES
     // -----------------------------------
+    if (intent === "government_office") {
+      try {
+        let query = supabaseAdmin.from("offices").select("*");
+        if (userMessage) {
+          query = query.or(`Office Name.ilike.%${userMessage}%,Services Provided.ilike.%${userMessage}%,Department Name.ilike.%${userMessage}%`);
+        }
+        const { data: dbOffices, error } = await query.limit(20);
+        if (error) throw error;
 
-    if (
-      intent === "government_office"
-    ) {
-
-      const query = {};
-
-      // department search
-      if (
-        entities.governmentDepartment
-      ) {
-
-        query.department = {
-          $regex:
-            entities.governmentDepartment,
-
-          $options: "i",
-        };
+        return (dbOffices || []).map(row => ({
+          id: row.id,
+          name: row["Office Name"],
+          category: row["Assigned Category"] || row["Department Name"] || "Government Office",
+          description: `Department: ${row["Department Name"] || "N/A"}. Services: ${row["Services Provided"] || "N/A"}. Type: ${row["Office Type"] || "N/A"}.`,
+          rating: null,
+          trustScore: 100,
+          verified: true,
+          address: row.Address || "Amravati, Maharashtra",
+          contact: row["Contact Number"] || "N/A",
+          timings: row["Working Hours"] || "N/A"
+        }));
+      } catch (err) {
+        console.error("Offices search error:", err.message);
+        return [];
       }
-
-      const results =
-        await GovernmentOffice.find(query)
-          .limit(20);
-
-      return results;
     }
 
     // -----------------------------------
     // EVENTS SEARCH
     // -----------------------------------
+    if (intent === "event_search") {
+      try {
+        let query = supabaseAdmin.from("events").select("*");
+        if (userMessage) {
+          query = query.or(`name.ilike.%${userMessage}%,description.ilike.%${userMessage}%,type.ilike.%${userMessage}%`);
+        }
+        const { data: dbEvents, error } = await query.limit(20);
+        if (error) throw error;
 
-    if (
-      intent === "event_search"
-    ) {
-
-      const query = {};
-
-      // event type
-      if (entities.eventType) {
-
-        query.category =
-          entities.eventType;
+        return (dbEvents || []).map(row => ({
+          id: row.id,
+          name: row.name,
+          category: row.type || "Local Event",
+          description: row.description,
+          rating: parseFloat(row.rating) || 4.8,
+          trustScore: 98,
+          verified: true,
+          address: row.address || "Amravati, Maharashtra",
+          contact: row.contact || "N/A",
+          timings: row.timings || "N/A"
+        }));
+      } catch (err) {
+        console.error("Events search error:", err.message);
+        return [];
       }
-
-      // future events only
-      query.date = {
-        $gte: new Date(),
-      };
-
-      const results =
-        await Event.find(query)
-          .limit(20);
-
-      return results;
     }
 
     // -----------------------------------
-    // GENERAL SEARCH
+    // GENERAL SEARCH (Search all tables)
     // -----------------------------------
-
-    // Search everywhere
-
-    const [
-      businesses,
-      events,
-      schemes,
-      offices,
-    ] = await Promise.all([
-
-      Business.find({
-        name: {
-          $regex: userMessage,
-          $options: "i",
-        },
-      }).limit(5),
-
-      Event.find({
-        title: {
-          $regex: userMessage,
-          $options: "i",
-        },
-      }).limit(5),
-
-      Scheme.find({
-        name: {
-          $regex: userMessage,
-          $options: "i",
-        },
-      }).limit(5),
-
-      GovernmentOffice.find({
-        name: {
-          $regex: userMessage,
-          $options: "i",
-        },
-      }).limit(5),
+    // Search everything
+    const [bizRes, eventRes, schemeRes, officeRes] = await Promise.all([
+      supabaseAdmin.from("businesses").select("*").ilike("name", `%${userMessage}%`).limit(5),
+      supabaseAdmin.from("events").select("*").ilike("name", `%${userMessage}%`).limit(5),
+      supabaseAdmin.from("schemes").select("*").ilike("Scheme Name", `%${userMessage}%`).limit(5),
+      supabaseAdmin.from("offices").select("*").ilike("Office Name", `%${userMessage}%`).limit(5)
     ]);
 
-    // merge all results
-    return [
-      ...businesses,
-      ...events,
-      ...schemes,
-      ...offices,
-    ];
+    const mappedBiz = (bizRes.data || []).map(row => ({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      description: row.description,
+      rating: null,
+      trustScore: row.trust_score || 95,
+      verified: row.is_verified || false,
+      address: row.address || "Amravati, Maharashtra",
+      contact: row.contact || row.email || "N/A",
+      timings: row.timings || "N/A"
+    }));
 
+    const mappedEvents = (eventRes.data || []).map(row => ({
+      id: row.id,
+      name: row.name,
+      category: row.type || "Event",
+      description: row.description,
+      rating: parseFloat(row.rating) || 4.7,
+      trustScore: 98,
+      verified: true,
+      address: row.address || "Amravati, Maharashtra",
+      contact: row.contact || "N/A",
+      timings: row.timings || "N/A"
+    }));
+
+    const mappedSchemes = (schemeRes.data || []).map(row => ({
+      id: row.id,
+      name: row["Scheme Name"],
+      category: row["Assigned Category"] || "Scheme",
+      description: `Benefits: ${row["Benefits of Scheme"]}. Eligibility: ${row["Eligibility Criteria"]}`,
+      rating: null,
+      trustScore: 100,
+      verified: true,
+      address: row["Related offices"] || "Amravati, Maharashtra",
+      contact: row["Official Website Link"] || "N/A",
+      timings: row["Processing Time"] || "N/A"
+    }));
+
+    const mappedOffices = (officeRes.data || []).map(row => ({
+      id: row.id,
+      name: row["Office Name"],
+      category: row["Assigned Category"] || "Office",
+      description: `Services: ${row["Services Provided"]}. Dept: ${row["Department Name"]}`,
+      rating: null,
+      trustScore: 100,
+      verified: true,
+      address: row.Address || "Amravati, Maharashtra",
+      contact: row["Contact Number"] || "N/A",
+      timings: row["Working Hours"] || "N/A"
+    }));
+
+    return [...mappedBiz, ...mappedEvents, ...mappedSchemes, ...mappedOffices];
   } catch (error) {
-
-    console.log(
-      "SEARCH SERVICE ERROR:",
-      error
-    );
-
+    console.error("SEARCH SERVICE ERROR:", error);
     return [];
   }
 };

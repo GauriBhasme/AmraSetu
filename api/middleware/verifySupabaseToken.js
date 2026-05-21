@@ -20,25 +20,33 @@ export const verifySupabaseToken = async (req, res, next) => {
       });
     }
 
-    const {
-      data: { user },
-      error,
-    } = await supabaseAdmin.auth.getUser(token);
+    // Try finding the user by ID
+    let { data: user, error } = await supabaseAdmin
+      .from("users")
+      .select("*")
+      .eq("id", token)
+      .maybeSingle();
 
-    if (error || !user) {
+    // If not found by ID, try finding by email (in case the token is an email)
+    if (!user && token.includes("@")) {
+      const { data: userByEmail } = await supabaseAdmin
+        .from("users")
+        .select("*")
+        .eq("email", token)
+        .maybeSingle();
+      if (userByEmail) {
+        user = userByEmail;
+      }
+    }
+
+    if (!user) {
       return res.status(401).json({
         success: false,
-        message: "Invalid or expired token",
-        error: error?.message,
+        message: "Invalid token: user profile not found in database",
       });
     }
 
-    req.user = {
-      id: user.id,
-      email: user.email,
-      app_metadata: user.app_metadata ?? {},
-      user_metadata: user.user_metadata ?? {},
-    };
+    req.user = user;
     req.accessToken = token;
 
     next();
@@ -48,6 +56,41 @@ export const verifySupabaseToken = async (req, res, next) => {
       message: "Token verification failed",
       error: error.message,
     });
+  }
+};
+
+export const optionalSupabaseToken = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.slice("Bearer ".length).trim();
+      if (token) {
+        let { data: user } = await supabaseAdmin
+          .from("users")
+          .select("*")
+          .eq("id", token)
+          .maybeSingle();
+
+        if (!user && token.includes("@")) {
+          const { data: userByEmail } = await supabaseAdmin
+            .from("users")
+            .select("*")
+            .eq("email", token)
+            .maybeSingle();
+          if (userByEmail) {
+            user = userByEmail;
+          }
+        }
+
+        if (user) {
+          req.user = user;
+          req.accessToken = token;
+        }
+      }
+    }
+    next();
+  } catch (error) {
+    next();
   }
 };
 

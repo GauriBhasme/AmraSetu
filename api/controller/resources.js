@@ -28,34 +28,28 @@ const allowedResources = {
   schemes: {
     select: "*",
     create: [
-      "title",
-      "description",
-      "department_id",
-      "category",
-      "eligibility_criteria",
-      "benefits",
-      "application_deadline",
-      "official_website",
-      "contact_email",
-      "contact_phone",
-      "documents_required",
-      "is_active",
-      "priority_order",
+      "Assigned Category",
+      "Scheme Name",
+      "Scheme Type",
+      "Eligibility Criteria",
+      "Required Documents",
+      "Benefits of Scheme",
+      "Application Process",
+      "Official Website Link",
+      "Processing Time",
+      "Related offices",
     ],
     update: [
-      "title",
-      "description",
-      "department_id",
-      "category",
-      "eligibility_criteria",
-      "benefits",
-      "application_deadline",
-      "official_website",
-      "contact_email",
-      "contact_phone",
-      "documents_required",
-      "is_active",
-      "priority_order",
+      "Assigned Category",
+      "Scheme Name",
+      "Scheme Type",
+      "Eligibility Criteria",
+      "Required Documents",
+      "Benefits of Scheme",
+      "Application Process",
+      "Official Website Link",
+      "Processing Time",
+      "Related offices",
     ],
     publicRead: true,
     adminWrite: true,
@@ -63,35 +57,97 @@ const allowedResources = {
   offices: {
     select: "*",
     create: [
-      "department_id",
-      "name",
-      "address",
-      "city",
-      "state",
-      "pincode",
-      "contact_email",
-      "contact_phone",
-      "latitude",
-      "longitude",
-      "working_hours_start",
-      "working_hours_end",
+      "Assigned Category",
+      "Office Name",
+      "Office Type",
+      "Department Name",
+      "Address",
+      "Contact Number",
+      "Working Hours",
+      "Services Provided",
+      "Google Maps Link",
     ],
     update: [
-      "department_id",
-      "name",
-      "address",
-      "city",
-      "state",
-      "pincode",
-      "contact_email",
-      "contact_phone",
-      "latitude",
-      "longitude",
-      "working_hours_start",
-      "working_hours_end",
+      "Assigned Category",
+      "Office Name",
+      "Office Type",
+      "Department Name",
+      "Address",
+      "Contact Number",
+      "Working Hours",
+      "Services Provided",
+      "Google Maps Link",
     ],
     publicRead: true,
     adminWrite: true,
+  },
+  businesses: {
+    select: "*",
+    create: [
+      "user_id",
+      "name",
+      "category",
+      "description",
+      "email",
+      "contact",
+      "address",
+      "pincode",
+      "gstin",
+      "pan",
+      "timings",
+      "website",
+      "trust_score",
+      "is_verified",
+    ],
+    update: [
+      "name",
+      "category",
+      "description",
+      "email",
+      "contact",
+      "address",
+      "pincode",
+      "gstin",
+      "pan",
+      "timings",
+      "website",
+      "trust_score",
+      "is_verified",
+    ],
+    ownedBy: "user_id",
+    publicRead: true,
+  },
+  events: {
+    select: "*",
+    create: [
+      "business_id",
+      "user_id",
+      "name",
+      "type",
+      "description",
+      "date",
+      "timings",
+      "address",
+      "contact",
+      "image_url",
+      "approval_status",
+      "rating",
+    ],
+    update: [
+      "business_id",
+      "name",
+      "type",
+      "description",
+      "date",
+      "timings",
+      "address",
+      "contact",
+      "image_url",
+      "approval_status",
+      "rating",
+    ],
+    ownedBy: "user_id",
+    publicRead: true,
   },
   notifications: {
     select: "*",
@@ -104,6 +160,14 @@ const allowedResources = {
     create: ["complaint_id", "rating", "comment", "is_anonymous", "feedback_type", "tags"],
     update: ["rating", "comment", "is_anonymous", "feedback_type", "tags"],
     ownedBy: "user_id",
+  },
+  reviews: {
+    tableName: "feedback",
+    select: "*,users(full_name,email)",
+    create: ["rating", "comment", "is_anonymous", "feedback_type", "tags"],
+    update: ["rating", "comment", "is_anonymous", "feedback_type", "tags"],
+    ownedBy: "user_id",
+    publicRead: true,
   },
 };
 
@@ -128,12 +192,33 @@ export const listResources = async (req, res) => {
   const config = getResourceConfig(req, res);
   if (!config) return;
 
-  let query = supabaseAdmin.from(req.params.resource).select(config.select).order("created_at", {
+  const tableName = config.tableName || req.params.resource;
+  let query = supabaseAdmin.from(tableName).select(config.select);
+
+  query = query.order("created_at", {
     ascending: false,
   });
 
   if (config.ownedBy && req.user?.role !== "admin") {
-    query = query.eq(config.ownedBy, req.user.id);
+    if (!config.publicRead || req.query.my_owned === "true") {
+      query = query.eq(config.ownedBy, req.user.id);
+    }
+  }
+
+  // Generic and Custom Query Parameters Filtering
+  for (const key of Object.keys(req.query)) {
+    if (key === "my_owned") continue;
+
+    if (key === "tags") {
+      const tagsArr = Array.isArray(req.query.tags) ? req.query.tags : [req.query.tags];
+      query = query.contains("tags", tagsArr);
+    } else if (key === "business_id" && req.params.resource === "reviews") {
+      // Reviews maps to feedback table which has no business_id column, so filter tags
+      query = query.contains("tags", [`business_id:${req.query.business_id}`]);
+    } else {
+      // Allow filtering by other query params if they exist in the request
+      query = query.eq(key, req.query[key]);
+    }
   }
 
   const { data, error } = await query;
@@ -149,10 +234,13 @@ export const getResource = async (req, res) => {
   const config = getResourceConfig(req, res);
   if (!config) return;
 
-  let query = supabaseAdmin.from(req.params.resource).select(config.select).eq("id", req.params.id).single();
+  const tableName = config.tableName || req.params.resource;
+  let query = supabaseAdmin.from(tableName).select(config.select).eq("id", req.params.id).single();
 
   if (config.ownedBy && req.user?.role !== "admin") {
-    query = query.eq(config.ownedBy, req.user.id);
+    if (!config.publicRead) {
+      query = query.eq(config.ownedBy, req.user.id);
+    }
   }
 
   const { data, error } = await query;
@@ -174,8 +262,15 @@ export const createResource = async (req, res) => {
     payload[config.ownedBy] = req.user.id;
   }
 
+  // Custom defaults for reviews (feedback table)
+  if (req.params.resource === "reviews") {
+    payload.feedback_type = payload.feedback_type || "service_quality";
+  }
+
+  const tableName = config.tableName || req.params.resource;
+
   const { data, error } = await supabaseAdmin
-    .from(req.params.resource)
+    .from(tableName)
     .insert(payload)
     .select(config.select)
     .single();
@@ -191,8 +286,10 @@ export const updateResource = async (req, res) => {
   const config = getResourceConfig(req, res);
   if (!config) return;
 
+  const tableName = config.tableName || req.params.resource;
+
   let query = supabaseAdmin
-    .from(req.params.resource)
+    .from(tableName)
     .update(pick(req.body, config.update))
     .eq("id", req.params.id)
     .select(config.select)
@@ -215,7 +312,9 @@ export const deleteResource = async (req, res) => {
   const config = getResourceConfig(req, res);
   if (!config) return;
 
-  let query = supabaseAdmin.from(req.params.resource).delete().eq("id", req.params.id);
+  const tableName = config.tableName || req.params.resource;
+
+  let query = supabaseAdmin.from(tableName).delete().eq("id", req.params.id);
 
   if (config.ownedBy && req.user?.role !== "admin") {
     query = query.eq(config.ownedBy, req.user.id);

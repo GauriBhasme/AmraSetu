@@ -52,21 +52,16 @@ create table if not exists public.departments (
 
 create table if not exists public.offices (
   id uuid primary key default gen_random_uuid(),
-  department_id uuid not null references public.departments(id) on delete cascade,
-  name varchar(255) not null,
-  address text not null,
-  city varchar(100),
-  state varchar(100),
-  pincode varchar(10),
-  contact_email text,
-  contact_phone text,
-  latitude numeric(10, 8),
-  longitude numeric(11, 8),
-  working_hours_start time not null default '09:00:00',
-  working_hours_end time not null default '17:00:00',
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint offices_department_name_unique unique (department_id, name)
+  "Assigned Category" text,
+  "Office Name" text,
+  "Office Type" text,
+  "Department Name" text,
+  "Address" text,
+  "Contact Number" text,
+  "Working Hours" text,
+  "Services Provided" text,
+  "Google Maps Link" text,
+  created_at timestamptz not null default now()
 );
 
 create table if not exists public.complaints (
@@ -91,24 +86,17 @@ create table if not exists public.complaints (
 
 create table if not exists public.schemes (
   id uuid primary key default gen_random_uuid(),
-  title varchar(255) not null,
-  description text not null,
-  department_id uuid references public.departments(id) on delete set null,
-  category varchar(100),
-  eligibility_criteria text,
-  benefits text,
-  application_deadline date,
-  official_website text,
-  contact_email text,
-  contact_phone text,
-  documents_required text,
-  is_active boolean not null default true,
-  priority_order integer not null default 0,
-  search_vector tsvector generated always as (
-    to_tsvector('english', coalesce(title, '') || ' ' || coalesce(description, '') || ' ' || coalesce(category, ''))
-  ) stored,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  "Assigned Category" text,
+  "Scheme Name" text,
+  "Scheme Type" text,
+  "Eligibility Criteria" text,
+  "Required Documents" text,
+  "Benefits of Scheme" text,
+  "Application Process" text,
+  "Official Website Link" text,
+  "Processing Time" text,
+  "Related offices" text,
+  created_at timestamptz not null default now()
 );
 
 create table if not exists public.notifications (
@@ -138,14 +126,10 @@ create table if not exists public.feedback (
 
 create index if not exists users_email_idx on public.users(email);
 create index if not exists users_role_idx on public.users(role);
-create index if not exists offices_department_idx on public.offices(department_id);
 create index if not exists complaints_user_idx on public.complaints(user_id);
 create index if not exists complaints_department_idx on public.complaints(department_id);
 create index if not exists complaints_status_idx on public.complaints(status);
 create index if not exists complaints_created_at_idx on public.complaints(created_at desc);
-create index if not exists schemes_department_idx on public.schemes(department_id);
-create index if not exists schemes_active_idx on public.schemes(is_active);
-create index if not exists schemes_search_idx on public.schemes using gin(search_vector);
 create index if not exists notifications_user_idx on public.notifications(user_id);
 create index if not exists notifications_unread_idx on public.notifications(user_id, is_read);
 create index if not exists feedback_user_idx on public.feedback(user_id);
@@ -224,17 +208,11 @@ create trigger set_users_updated_at before update on public.users for each row e
 drop trigger if exists set_departments_updated_at on public.departments;
 create trigger set_departments_updated_at before update on public.departments for each row execute function public.set_updated_at();
 
-drop trigger if exists set_offices_updated_at on public.offices;
-create trigger set_offices_updated_at before update on public.offices for each row execute function public.set_updated_at();
-
 drop trigger if exists set_complaints_updated_at on public.complaints;
 create trigger set_complaints_updated_at before update on public.complaints for each row execute function public.set_updated_at();
 
 drop trigger if exists set_complaints_number on public.complaints;
 create trigger set_complaints_number before insert on public.complaints for each row execute function public.set_complaint_number();
-
-drop trigger if exists set_schemes_updated_at on public.schemes;
-create trigger set_schemes_updated_at before update on public.schemes for each row execute function public.set_updated_at();
 
 drop trigger if exists set_feedback_updated_at on public.feedback;
 create trigger set_feedback_updated_at before update on public.feedback for each row execute function public.set_updated_at();
@@ -286,7 +264,7 @@ create policy "complaints_update_own_or_admin" on public.complaints
   with check (user_id = auth.uid() or public.current_user_role() = 'admin');
 
 drop policy if exists "public_read_active_schemes" on public.schemes;
-create policy "public_read_active_schemes" on public.schemes for select using (is_active = true);
+create policy "public_read_active_schemes" on public.schemes for select using (true);
 
 drop policy if exists "admin_write_schemes" on public.schemes;
 create policy "admin_write_schemes" on public.schemes for all

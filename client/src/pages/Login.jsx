@@ -43,6 +43,12 @@ function Login({
 
         {/* Glassmorphic Login Card */}
         <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl text-white">
+          {errors.general && (
+            <div className="bg-rose-500/20 border border-rose-500/50 rounded-xl p-3.5 mb-5 text-sm font-bold text-rose-200 flex items-center space-x-2">
+              <span>⚠</span>
+              <span>{errors.general}</span>
+            </div>
+          )}
           <form onSubmit={handleLoginSubmit} className="space-y-6">
             {/* Email */}
             <div>

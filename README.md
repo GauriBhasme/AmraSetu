@@ -9,6 +9,13 @@ AmraSetu is an AI-powered, community-driven digital platform for Amravati. The a
 
 The system is designed as a controlled community platform rather than an open social network.
 
+## Core Features
+- AI Smart Chatbot
+- Context-aware AI responses
+- Marathi / Hindi / English support
+- Smart recommendations
+- AI-powered search understanding
+
 ## Frontend
 - React + Vite
 - Supabase browser client
@@ -39,6 +46,51 @@ npm run dev
 
 See `SUPABASE_MIGRATION_GUIDE.md` for schema, routes, API examples, and auth flow notes.
 
+## AI Architecture
+```bash
+User Query
+    ↓
+Intent Detection
+    ↓
+Entity Extraction
+    ↓
+Database Retrieval
+    ↓
+AI Ranking Engine
+    ↓
+Context Builder
+    ↓
+LLM Response Generation
+    ↓
+Frontend Rendering
+```
+
+## Project Architecture
+```bash
+AMRASETU/
+│
+├── client/                     # Frontend (React + Vite)
+│
+├── server/                     # Backend
+│   │
+│   ├── config/                 # DB & external configs
+│   ├── controllers/            # Route controllers
+│   ├── middleware/             # Auth & moderation middleware
+│   ├── models/                 # Database models
+│   ├── routes/                 # API routes
+│   ├── services/               # Business logic & AI services
+│   ├── utils/                  # Helpers & utilities
+│   │
+│   ├── app.js                  # Express app config
+│   ├── server.js               # Backend entry point
+│   └── package.json
+│
+├── api/                        # Vercel serverless functions
+│
+├── vercel.json
+│
+└── README.md
+```
 ## Impact 
 AmraSetu can:
 

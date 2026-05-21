@@ -23,7 +23,9 @@ await geo.places(
 
 req.query.lat,
 
-req.query.lng
+req.query.lng,
+
+req.query.categories
 
 );
 

@@ -4,7 +4,8 @@ from "../services/intentService.js";
 import { extractEntities }
 from "../services/entityExtractor.js";
 
-
+import { searchData }
+from "../services/searchService.js";
 
 import { rankResults }
 from "../services/rankingService.js";
@@ -83,10 +84,10 @@ async (req, res) => {
       // ---------------------------------
 
       const reply =
-         await generateAIResponse(
+         await generateAIResponse({
             context,
             language
-         );
+         });
 
       // ---------------------------------
       // STEP 7 — RETURN STRUCTURED RESPONSE
