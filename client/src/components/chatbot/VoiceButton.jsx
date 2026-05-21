@@ -1,8 +1,9 @@
 import { AudioLines } from "lucide-react";
 const VoiceButton = ({ setMessage }) => {
 
+  //LOGIC FOR VOICE INPUT
   const startListening = () => {
-
+    //Browser API for voice input
     const SpeechRecognition =
       window.SpeechRecognition ||
       window.webkitSpeechRecognition;

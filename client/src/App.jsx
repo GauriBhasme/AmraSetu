@@ -1,13 +1,3 @@
-<<<<<<< HEAD
-import React from "react"
-import Chatbot from './pages/Chatbot'
-
-function App() {
- 
-
-     return <Chatbot/>
-
-=======
 import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
@@ -28,8 +18,9 @@ function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    
   );
->>>>>>> 8809bc7 (auth)
+
 }
 
 export default App;
