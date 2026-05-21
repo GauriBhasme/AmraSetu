@@ -1,5 +1,24 @@
 import React from "react";
 
+const categoryMarks = {
+  All: "ALL",
+  Students: "EDU",
+  Farmers: "AGR",
+  Women: "WMN",
+  "Senior Citizens": "SNR",
+  Unemployed: "JOB",
+  Startups: "NEW",
+  Disability: "ACC",
+};
+
+const getSchemeValue = (scheme, keys, fallback = "") => {
+  const value = keys
+    .map((key) => scheme?.[key])
+    .find((item) => item !== undefined && item !== null && `${item}`.trim());
+
+  return value || fallback;
+};
+
 function SchemeCard({
   scheme,
   isSaved,
@@ -7,272 +26,105 @@ function SchemeCard({
   onCheckDetail,
   variant = "landing",
 }) {
-
-  // =========================
-  // WRAPPER STYLE
-  // =========================
+  const category = getSchemeValue(scheme, ["Assigned Category", "category"], "General");
+  const type = getSchemeValue(scheme, ["Scheme Type", "type", "category"], "Scheme");
+  const title = getSchemeValue(scheme, ["Scheme Name", "title", "name"], "Untitled Scheme");
+  const benefits = getSchemeValue(
+    scheme,
+    ["Benefits of Scheme", "benefits", "description"],
+    "Benefit information not available."
+  );
+  const eligibility = getSchemeValue(
+    scheme,
+    ["Eligibility Criteria", "eligibility_criteria"],
+    "Open for eligible citizens with verified documents."
+  );
+  const mark = categoryMarks[category] || "GOV";
 
   let wrapperClass =
-    "bg-white dark:bg-neutral-900 p-6 flex flex-col justify-between transition ";
+    "group flex h-full flex-col rounded-lg border bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl dark:bg-slate-900/85 ";
 
-  if (variant === "landing") {
-
-    wrapperClass +=
-      "rounded-2xl shadow-sm hover:shadow-xl border border-gray-100 hover:border-orange-100 transition-all duration-300 transform hover:-translate-y-1.5";
-
-  } else if (
-    variant === "recommendation"
-  ) {
-
-    wrapperClass +=
-      "border-2 border-orange-200 rounded-2xl shadow-md hover:shadow-lg transition transform hover:-translate-y-1 relative";
-
+  if (variant === "recommendation") {
+    wrapperClass += "border-orange-200 dark:border-orange-500/30";
   } else if (variant === "saved") {
-
-    wrapperClass +=
-      "rounded-2xl shadow-sm border border-orange-100 hover:shadow-md";
-
-  } else if (variant === "catalog") {
-
-    wrapperClass +=
-      "rounded-2xl border border-gray-200 hover:shadow-md";
+    wrapperClass += "border-amber-200 dark:border-amber-500/30";
+  } else {
+    wrapperClass += "border-slate-200 dark:border-neutral-800";
   }
 
-  // =========================
-  // BADGE STYLE
-  // =========================
-
-  const getBadgeStyle = () => {
-
-    if (variant === "saved") {
-
-      return "bg-gray-50 text-gray-600 border-gray-200";
-
-    }
-
-    return "bg-orange-50 text-orange-700 border-orange-100";
-  };
+  const saveButtonClass = isSaved
+    ? "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-200"
+    : "border-slate-200 bg-white text-slate-500 hover:border-orange-200 hover:text-orange-600 dark:border-neutral-800 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-orange-500/40";
 
   return (
-    <div className={wrapperClass}>
-
-      {/* RECOMMENDATION BADGE */}
-      {variant === "recommendation" && (
-
-        <div className="absolute -top-3 left-4 bg-gradient-to-r from-orange-600 to-amber-500 text-white font-extrabold text-[9px] uppercase tracking-widest px-3 py-1 rounded-full shadow-sm">
-
-          High Match
-
-        </div>
-
-      )}
-
-      <div className={variant === "recommendation" ? "mt-2" : ""}>
-
-        {/* TOP */}
-        <div className="flex justify-between items-start mb-4">
-
-          <span
-            className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${getBadgeStyle()}`}
-          >
-
-            {
-              scheme[
-                "Assigned Category"
-              ]
-            }
-
-          </span>
-
-          {variant !== "saved" ? (
-
-            <div className="bg-orange-50 p-2.5 rounded-xl border border-orange-100 flex items-center justify-center shrink-0 text-orange-600">
-
-              📄
-
+    <article className={wrapperClass}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-orange-100 to-sky-100 text-sm font-black text-orange-700 ring-1 ring-orange-100 dark:from-orange-500/15 dark:to-sky-500/10 dark:text-orange-200 dark:ring-orange-500/20">
+            {mark}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-md bg-orange-50 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-orange-700 ring-1 ring-orange-100 dark:bg-orange-500/10 dark:text-orange-200 dark:ring-orange-500/20">
+                {category}
+              </span>
+              <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {type}
+              </span>
             </div>
-
-          ) : (
-
-            <button
-              onClick={() =>
-                onToggleSave(
-                  scheme.id
-                )
-              }
-              className="text-orange-600 hover:text-orange-700"
-            >
-
-              🔖
-
-            </button>
-
-          )}
-
+            <h3 className="mt-3 text-xl font-black leading-tight text-slate-950 dark:text-white">
+              {title}
+            </h3>
+          </div>
         </div>
 
-        {/* SCHEME TYPE */}
-        <span className="block text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">
+        <button
+          type="button"
+          onClick={() => onToggleSave(scheme.id)}
+          className={`shrink-0 rounded-lg border px-3 py-2 text-sm font-bold transition hover:-translate-y-0.5 ${saveButtonClass}`}
+          aria-label={isSaved ? "Remove saved scheme" : "Save scheme"}
+          title={isSaved ? "Saved" : "Save"}
+        >
+          {isSaved ? "Saved" : "Save"}
+        </button>
+      </div>
 
-          {
-            scheme[
-              "Scheme Type"
-            ]
-          }
+      <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        {benefits}
+      </p>
 
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-neutral-800 dark:bg-slate-950/70">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+            Eligibility
+          </p>
+          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+            {eligibility}
+          </p>
+        </div>
+        <div className="rounded-lg border border-orange-100 bg-orange-50 p-4 dark:border-orange-500/20 dark:bg-orange-500/10">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700 dark:text-orange-300">
+            Benefit
+          </p>
+          <p className="mt-2 line-clamp-3 text-sm font-semibold leading-relaxed text-orange-900 dark:text-orange-100">
+            {benefits}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-auto flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <span className="inline-flex items-center rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-600 dark:border-neutral-800 dark:bg-slate-950 dark:text-slate-300">
+          Verified
         </span>
-
-        {/* TITLE */}
-        <h3 className="text-xl font-bold text-gray-900 mb-2 leading-snug">
-
-          {
-            scheme[
-              "Scheme Name"
-            ]
-          }
-
-        </h3>
-
-        {/* DESCRIPTION */}
-        <p className="text-sm text-gray-500 line-clamp-3 leading-relaxed mb-4">
-
-          {
-            scheme[
-              "Benefits of Scheme"
-            ]
-          }
-
-        </p>
-
+        <button
+          type="button"
+          onClick={() => onCheckDetail(scheme)}
+          className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition hover:-translate-y-0.5 hover:bg-orange-700"
+        >
+          View details
+        </button>
       </div>
-
-      {/* BENEFITS */}
-      <div>
-
-        <div className="bg-orange-50 rounded-xl px-4 py-3 border border-dashed border-orange-200 mb-5">
-
-          <span className="block text-[10px] uppercase font-bold text-orange-800 tracking-wider">
-
-            {variant === "saved"
-              ? "Saved Benefit"
-              : "Primary Benefit"}
-
-          </span>
-
-          <span className="text-sm font-extrabold text-orange-950 leading-tight">
-
-            {
-              scheme[
-                "Benefits of Scheme"
-              ]
-            }
-
-          </span>
-
-        </div>
-
-        {/* BUTTONS */}
-        <div className="flex items-center gap-2">
-
-          {/* SAVE BUTTON */}
-          {variant !== "saved" && (
-
-            <button
-              onClick={() =>
-                onToggleSave(
-                  scheme.id
-                )
-              }
-              className={`p-3 rounded-xl border transition-all ${
-                isSaved
-                  ? "bg-orange-50 border-orange-200 text-orange-600"
-                  : "border-gray-200 text-gray-400 hover:bg-gray-50"
-              }`}
-            >
-
-              🔖
-
-            </button>
-
-          )}
-
-          {/* LANDING */}
-          {variant === "landing" && (
-
-            <button
-              onClick={() =>
-                onCheckDetail(
-                  scheme
-                )
-              }
-              className="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl transition-all duration-200 shadow-sm"
-            >
-
-              Check & Apply
-
-            </button>
-
-          )}
-
-          {/* RECOMMENDATION */}
-          {variant === "recommendation" && (
-
-            <button
-              onClick={() =>
-                onCheckDetail(
-                  scheme
-                )
-              }
-              className="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl text-sm transition"
-            >
-
-              Apply Now
-
-            </button>
-
-          )}
-
-          {/* SAVED */}
-          {variant === "saved" && (
-
-            <button
-              onClick={() =>
-                onCheckDetail(
-                  scheme
-                )
-              }
-              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl text-sm transition"
-            >
-
-              Open Checklist & Apply
-
-            </button>
-
-          )}
-
-          {/* CATALOG */}
-          {variant === "catalog" && (
-
-            <button
-              onClick={() =>
-                onCheckDetail(
-                  scheme
-                )
-              }
-              className="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-xl text-sm transition"
-            >
-
-              Details
-
-            </button>
-
-          )}
-
-        </div>
-
-      </div>
-
-    </div>
+    </article>
   );
 }
 

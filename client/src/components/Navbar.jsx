@@ -78,6 +78,13 @@ function Navbar({
             </Link>
 
             <Link
+              to="/offices"
+              className="text-gray-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 font-semibold transition-colors"
+            >
+              Government Offices
+            </Link>
+
+            <Link
               to="/chatbot"
               className="text-gray-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 font-semibold transition-colors"
             >
@@ -268,6 +275,14 @@ function Navbar({
               className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
             >
               Browse Schemes
+            </Link>
+
+            <Link
+              to="/offices"
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
+            >
+              Government Offices
             </Link>
 
             <Link

@@ -1,6 +1,17 @@
 import React from "react";
 import SchemeCard from "./SchemeCard";
 
+const categoryMarks = {
+  All: "ALL",
+  Students: "EDU",
+  Farmers: "AGR",
+  Women: "WMN",
+  "Senior Citizens": "SNR",
+  Unemployed: "JOB",
+  Startups: "NEW",
+  Disability: "ACC",
+};
+
 function SchemeSection({
   filteredSchemes,
   selectedCategory,
@@ -13,37 +24,62 @@ function SchemeSection({
   onCheckDetail,
 }) {
   return (
-    <section id="schemes" className="py-20 bg-gray-50 dark:bg-neutral-950 border-b border-gray-200 dark:border-neutral-850">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white mb-4">
-            Explore Schemes by Target Audience
-          </h2>
-          <p className="text-gray-600 dark:text-neutral-400">
-            Filter opportunities based on your category to view targeted cash benefits, grants, pension funds, and business assistance loans.
-          </p>
+    <section
+      id="schemes"
+      className="relative border-b border-slate-200 bg-slate-50 py-14 dark:border-neutral-800 dark:bg-slate-950 md:py-20"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-[0.24em] text-orange-600 dark:text-orange-300">
+              Explore by target audience
+            </p>
+            <h2 className="text-3xl font-black leading-tight tracking-normal text-slate-950 dark:text-white sm:text-4xl">
+              Filter official welfare programs with precision and confidence.
+            </h2>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+              Select a category or search keywords to reveal curated central
+              and state government schemes optimized for your needs.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-neutral-800 dark:bg-slate-900">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+              Showing
+            </p>
+            <p className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
+              {filteredSchemes.length}
+            </p>
+          </div>
         </div>
 
-        {/* Categories filtering bar */}
-        <div className="flex flex-wrap justify-center items-center gap-2 mb-10">
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              className={`px-5 py-2.5 rounded-full font-bold text-sm transition-all duration-200 border cursor-pointer ${
-                selectedCategory === category
-                  ? "bg-orange-600 border-orange-600 text-white shadow-md shadow-orange-500/20 scale-105"
-                  : "bg-white dark:bg-neutral-900 border-gray-200 dark:border-neutral-800 text-gray-600 dark:text-neutral-400 hover:text-orange-600 dark:hover:text-orange-400 hover:border-orange-200 dark:hover:border-orange-900/40"
-              }`}
-            >
-              {category}
-            </button>
-          ))}
+        <div className="mb-10 flex flex-wrap gap-2">
+          {categories.map((category) => {
+            const mark = categoryMarks[category] || "GOV";
+            const isActive = selectedCategory === category;
+
+            return (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setSelectedCategory(category)}
+                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
+                  isActive
+                    ? "border-orange-500 bg-orange-600 text-white shadow-lg shadow-orange-500/20"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-orange-200 hover:text-orange-700 dark:border-neutral-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-orange-500/40"
+                }`}
+              >
+                <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-black tracking-normal dark:bg-white/10">
+                  {mark}
+                </span>
+                {category}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Schemes Responsive Grid */}
         {filteredSchemes.length > 0 ? (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {filteredSchemes.map((scheme) => (
               <SchemeCard
                 key={scheme.id}
@@ -51,29 +87,32 @@ function SchemeSection({
                 isSaved={savedSchemeIds.includes(scheme.id)}
                 onToggleSave={onToggleSave}
                 onCheckDetail={onCheckDetail}
-                variant="landing"
+                variant="catalog"
               />
             ))}
           </div>
         ) : (
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl p-12 text-center border border-gray-200 dark:border-neutral-800 max-w-xl mx-auto shadow-sm">
-            <div className="bg-orange-50 dark:bg-neutral-850 p-4 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
-              <svg className="w-8 h-8 text-orange-600 dark:text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+          <div className="mx-auto max-w-3xl rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-sm dark:border-neutral-800 dark:bg-slate-900">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-lg bg-orange-50 text-lg font-black text-orange-700 dark:bg-orange-500/15 dark:text-orange-200">
+              0
             </div>
-            <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-2">No matching schemes found</h4>
-            <p className="text-sm text-gray-500 dark:text-neutral-400 mb-6">
-              We couldn't find anything matching "{searchQuery}" under "{selectedCategory}". Try clearing your filters or testing other search terms.
+            <h4 className="mb-3 text-2xl font-black text-slate-950 dark:text-white">
+              No schemes match your criteria
+            </h4>
+            <p className="mx-auto mb-7 max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              We could not find anything for "{searchQuery}" in "
+              {selectedCategory}". Reset search and category to explore the
+              full scheme catalog.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setSearchQuery("");
                 setSelectedCategory("All");
               }}
-              className="bg-orange-600 text-white font-bold px-6 py-2.5 rounded-xl hover:bg-orange-700 transition cursor-pointer"
+              className="inline-flex items-center justify-center rounded-lg bg-orange-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-700"
             >
-              Reset All Filters
+              Reset filters
             </button>
           </div>
         )}

@@ -1,0 +1,214 @@
+import React, { useEffect, useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import OfficeCard from "../components/OfficeCard";
+
+const QUICK_CATEGORIES = [
+  "All",
+  "Health",
+  "Education",
+  "Agriculture",
+  "Women Welfare",
+  "Social Welfare",
+  "Revenue",
+];
+
+const QUICK_CATEGORY_FILTER_KEYS = {
+  "All": "All",
+  "Health": "health",
+  "Education": "education",
+  "Agriculture": "agriculture",
+  "Women Welfare": "women",
+  "Social Welfare": "social",
+  "Revenue": "revenue",
+};
+
+export default function OfficesPage() {
+  const API_URL = import.meta.env.VITE_API_URL;
+  const navigate = useNavigate();
+
+  const [offices, setOffices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("All");
+
+  useEffect(() => {
+    const fetchOffices = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch(`${API_URL}/offices`);
+        const data = await response.json();
+        setOffices(data?.data || []);
+      } catch (err) {
+        console.error("Offices fetch error:", err);
+        setError(err.message || "Failed to load offices");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOffices();
+  }, [API_URL]);
+
+  const departments = useMemo(() => {
+    const set = new Set();
+    offices.forEach((office) => {
+      const department = office["Department"] || office["Department Name"] || "";
+      if (department) set.add(department);
+    });
+
+    return ["All", ...Array.from(set).sort()];
+  }, [offices]);
+
+  const filteredOffices = useMemo(() => {
+    const searchQueryLower = searchQuery.trim().toLowerCase();
+    const departmentSearchKey = QUICK_CATEGORY_FILTER_KEYS[departmentFilter] || departmentFilter;
+
+    return offices.filter((office) => {
+      const officeName = office["Office Name"] || "";
+      const department =
+        office["Department"] ||
+        office["Department Name"] ||
+        office["Assigned Category"] ||
+        "";
+      const address = office["Address"] || "";
+      const services = office["Services Provided"] || "";
+
+      const searchableText = `
+        ${officeName}
+        ${department}
+        ${address}
+        ${services}
+      `.toLowerCase();
+
+      const matchesSearch = searchableText.includes(searchQueryLower);
+      const matchesDepartment =
+        departmentFilter === "All" ||
+        department.toLowerCase().includes(departmentSearchKey.toLowerCase());
+
+      return matchesSearch && matchesDepartment;
+    });
+  }, [offices, searchQuery, departmentFilter]);
+
+  console.log({ filteredOffices });
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setDepartmentFilter("All");
+  };
+
+  return (
+    <section className="min-h-screen bg-slate-50 dark:bg-neutral-950 text-slate-900 dark:text-white">
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="sticky top-4 z-30 rounded-[32px] border border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/95 transition-all duration-300">
+          <div className="p-6 md:p-8">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  onClick={() => navigate(-1)}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-400 hover:text-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:border-orange-500"
+                >
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-300">←</span>
+                  Back
+                </button>
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.24em] text-orange-600">Government directory</p>
+                  <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">Official Offices & Public Services</h1>
+                  <p className="mt-2 text-sm text-slate-500 dark:text-neutral-400">Explore departments, service hubs and contact centers with instant search, filters and premium directory cards.</p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-[1fr_auto] lg:w-[420px] min-w-0">
+                <label className="relative block min-w-0">
+                  <span className="sr-only">Search offices</span>
+                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-slate-400 dark:text-neutral-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M12.9 14.32a8 8 0 111.414-1.414l4.387 4.386a1 1 0 01-1.414 1.415l-4.386-4.387zM8 14a6 6 0 100-12 6 6 0 000 12z" clipRule="evenodd" />
+                    </svg>
+                  </span>
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search by office, department, address or services"
+                    className="w-full rounded-3xl border border-slate-200 bg-slate-50 py-4 pl-12 pr-4 text-sm text-slate-900 shadow-sm outline-none transition focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white dark:focus:border-orange-400 dark:focus:bg-neutral-950"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="inline-flex items-center justify-center rounded-3xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-orange-400 hover:text-orange-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
+                >
+                  Clear filters
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 sm:justify-end min-w-0">
+                <div className="rounded-3xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 shadow-inner dark:bg-neutral-900 dark:text-neutral-200 min-w-0">
+                  Showing <span className="text-orange-600">{filteredOffices.length}</span> of {offices.length} offices
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)] items-start min-w-0">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-2 text-sm text-slate-600 dark:text-neutral-400">
+                  Department
+                  <select
+                    value={departmentFilter}
+                    onChange={(e) => setDepartmentFilter(e.target.value)}
+                    className="w-full rounded-3xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-200 dark:border-neutral-800 dark:bg-neutral-900 dark:text-white dark:focus:border-orange-400"
+                  >
+                    {departments.map((department) => (
+                      <option key={department} value={department}>{department}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="flex flex-wrap gap-2 w-full overflow-x-auto pb-1">
+                {QUICK_CATEGORIES.map((category) => {
+                  const active = category === departmentFilter;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      onClick={() => setDepartmentFilter(category)}
+                      className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${active ? "bg-orange-600 text-white border-orange-600 shadow-lg shadow-orange-500/20" : "bg-slate-100 text-slate-700 border-slate-200 hover:border-orange-300 hover:bg-orange-50 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-800 dark:hover:bg-neutral-800"}`}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {loading ? (
+            <div className="col-span-full rounded-[32px] border border-dashed border-orange-300 bg-white/70 p-16 text-center text-orange-600 shadow-sm dark:bg-neutral-900/90 dark:text-orange-400">
+              <div className="mb-3 text-2xl font-semibold">Loading offices...</div>
+              <p className="text-sm text-slate-500 dark:text-neutral-400">Fetching the latest public service locations and contact details.</p>
+            </div>
+          ) : error ? (
+            <div className="col-span-full rounded-[32px] border border-red-300 bg-red-50/70 p-16 text-center text-red-700 shadow-sm dark:bg-red-900/20 dark:text-red-300">
+              <div className="mb-3 text-2xl font-semibold">Unable to load offices</div>
+              <p className="text-sm">{error}</p>
+            </div>
+          ) : filteredOffices.length === 0 ? (
+            <div className="col-span-full rounded-[32px] border border-slate-200 bg-white/90 p-16 text-center text-slate-600 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/95 dark:text-neutral-300">
+              <div className="mb-3 text-2xl font-semibold">No matching offices found</div>
+              <p className="text-sm">Try a broader term or remove a filter to reveal more departments.</p>
+            </div>
+          ) : (
+            filteredOffices.map((office, index) => (
+              <OfficeCard key={office.id || office["Office Name"] || index} office={office} />
+            ))
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

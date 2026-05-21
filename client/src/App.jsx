@@ -15,6 +15,7 @@ import SavedPage from "./pages/SavedPage";
 import Profile from "./pages/Profile";
 import ConnectBusiness from "./pages/ConnectBusiness";
 import BusinessTracking from "./pages/BusinessTracking";
+import OfficesPage from "./pages/OfficesPage";
 
 // Context
 import { useApp } from "./context/AppContext";
@@ -656,21 +657,6 @@ schemeType
                 setSelectedCategory={
                   setSelectedCategory
                 }
-                categories={
-                  categories
-                }
-                filteredSchemes={
-                  filteredSchemes
-                }
-                savedSchemeIds={
-                  savedSchemeIds
-                }
-                onToggleSave={
-                  toggleBookmark
-                }
-                onCheckDetail={
-                  setActiveSchemeDetail
-                }
               />
             }
           />
@@ -733,36 +719,6 @@ schemeType
                 savedSchemeIds={
                   savedSchemeIds
                 }
-                recommendedSchemes={
-                  recommendedSchemes
-                }
-                savedSchemesList={
-                  savedSchemesList
-                }
-                filteredSchemes={
-                  filteredSchemes
-                }
-                searchQuery={
-                  searchQuery
-                }
-                setSearchQuery={
-                  setSearchQuery
-                }
-                selectedCategory={
-                  selectedCategory
-                }
-                setSelectedCategory={
-                  setSelectedCategory
-                }
-                categories={
-                  categories
-                }
-                onToggleSave={
-                  toggleBookmark
-                }
-                onCheckDetail={
-                  setActiveSchemeDetail
-                }
               />
             }
           />
@@ -773,12 +729,6 @@ schemeType
               <SavedPage
                 savedSchemesList={
                   savedSchemesList
-                }
-                onToggleSave={
-                  toggleBookmark
-                }
-                onCheckDetail={
-                  setActiveSchemeDetail
                 }
               />
             }
@@ -816,6 +766,13 @@ schemeType
                   categories
                 }
               />
+            }
+          />
+
+          <Route
+            path="/offices"
+            element={
+              <OfficesPage />
             }
           />
 
