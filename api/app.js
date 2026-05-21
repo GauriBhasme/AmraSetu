@@ -7,10 +7,10 @@ import officesRoutes from "./routes/offices.js";
 import geoRoutes from "./routes/geoRoutes.js";
 
 const app = express();
-
+// https://amra-setu-j4no.vercel.app/
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || "https://amra-setu.vercel.app/",
+    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173/",
     credentials: true,
   })
 );
