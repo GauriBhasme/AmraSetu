@@ -1,5 +1,5 @@
 # AmraSetu
-AmraSetu is an AI-powered, community-driven digital platform designed specifically for the city of Amravati. The platform acts as a centralized city assistant where citizens and visitors can discover trusted local information, services, events, businesses, government resources, and recommendations through conversational AI in Marathi and English
+AmraSetu is an AI-powered, community-driven digital platform for Amravati. The app uses React, Express, and Supabase for authentication, PostgreSQL data, user profiles, sessions, token verification, and role-based access.
 
 - Understands user queries in Marathi and English
 - Fetches real-time data from APIs and verified community sources
@@ -10,13 +10,34 @@ AmraSetu is an AI-powered, community-driven digital platform designed specifical
 The system is designed as a controlled community platform rather than an open social network.
 
 ## Frontend
-- React.js
-- Tailwind CSS
+- React + Vite
+- Supabase browser client
+- React Router protected routes
 
 ## Backend
-- Node.js / Flask
-- REST APIs
+- Node.js + Express
+- Supabase service-role client for secure server-side operations
+- Supabase JWT verification middleware
 
+## Setup
+
+1. Create a Supabase project.
+2. Run `SUPABASE_SCHEMA.sql` in the Supabase SQL editor.
+3. Copy `server/.env.example` to `server/.env` and fill in Supabase keys.
+4. Copy `client/.env.example` to `client/.env` and fill in public Supabase values.
+5. Install and run both apps:
+
+```bash
+cd server
+npm install
+npm run dev
+
+cd ../client
+npm install
+npm run dev
+```
+
+See `SUPABASE_MIGRATION_GUIDE.md` for schema, routes, API examples, and auth flow notes.
 
 ## Impact 
 AmraSetu can:
