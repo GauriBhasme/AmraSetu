@@ -3,8 +3,11 @@ import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import SuggestedPrompts from "./SuggestedPrompts";
 import EmptyState from "./EmptyState";
+import { useState } from "react";
+
 
 const ChatContainer = () => {
+  const [message, setMessage] = useState("");
   const messages = [
     {
       sender: "bot",
@@ -36,7 +39,7 @@ const ChatContainer = () => {
         <SuggestedPrompts />
       </div>
 
-      <ChatInput />
+      <ChatInput message={message} setMessage={setMessage}/>
     </div>
   );
 };
