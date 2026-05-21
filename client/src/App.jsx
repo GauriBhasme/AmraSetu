@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+﻿import React, { useState, useMemo, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import ChatbotSection from "./components/ChatbotSection";
 import Footer from "./components/Footer";
@@ -16,6 +16,7 @@ import Profile from "./pages/Profile";
 import ConnectBusiness from "./pages/ConnectBusiness";
 import BusinessTracking from "./pages/BusinessTracking";
 import OfficesPage from "./pages/OfficesPage";
+import MapPage from "./pages/MapPage";
 
 // Context
 import { useApp } from "./context/AppContext";
@@ -35,7 +36,7 @@ function App() {
 
   const location = useLocation();
 
-  const API_URL = import.meta.env.VITE_API_URL;
+  const API_URL = import.meta.env.VITE_API_URL || "/api";
 
   // =========================
   // STATES
@@ -773,6 +774,13 @@ schemeType
             path="/offices"
             element={
               <OfficesPage />
+            }
+          />
+
+          <Route
+            path="/map"
+            element={
+              <MapPage />
             }
           />
 

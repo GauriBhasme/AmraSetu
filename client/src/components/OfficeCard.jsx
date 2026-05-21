@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { openGoogleMapsDirections, formatDistance } from "../utils/distance";
 
 const DEPARTMENT_IMAGES = {
   Health: "https://images.unsplash.com/photo-1580281657521-2fa706ea23d4?auto=format&fit=crop&w=1200&q=80",
@@ -11,7 +12,7 @@ const DEPARTMENT_IMAGES = {
 
 const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1521791055366-0d553872125f?auto=format&fit=crop&w=1200&q=80";
 
-export default function OfficeCard({ office }) {
+export default function OfficeCard({ office, userLocation = null }) {
   const [expanded, setExpanded] = useState(false);
 
   const imageUrl = useMemo(() => {
@@ -69,6 +70,42 @@ export default function OfficeCard({ office }) {
           </div>
         </div>
 
+        {/* Distance Info - Show if user location is available */}
+        {userLocation && office.distance !== undefined && (
+          <div className="rounded-3xl border border-orange-200 bg-orange-50/80 p-4 dark:border-orange-500/30 dark:bg-orange-500/10">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-600 text-white">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 17v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-orange-700 dark:text-orange-300">Distance from you</p>
+                  <p className="text-lg font-bold text-orange-900 dark:text-orange-100">{formatDistance(office.distance)}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (userLocation && office.latitude && office.longitude) {
+                    openGoogleMapsDirections(
+                      userLocation.latitude,
+                      userLocation.longitude,
+                      office.latitude,
+                      office.longitude,
+                      office.name || "Office"
+                    );
+                  }
+                }}
+                className="inline-flex items-center justify-center rounded-full bg-orange-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-orange-700"
+              >
+                Directions
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4 dark:border-neutral-800 dark:bg-neutral-950/80">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -110,7 +147,7 @@ export default function OfficeCard({ office }) {
           )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <a
             href={office["Google Maps Link"] || "#"}
             target="_blank"
@@ -119,6 +156,26 @@ export default function OfficeCard({ office }) {
           >
             View on Map
           </a>
+          {userLocation && office.latitude && office.longitude && (
+            <button
+              type="button"
+              onClick={() => {
+                openGoogleMapsDirections(
+                  userLocation.latitude,
+                  userLocation.longitude,
+                  office.latitude,
+                  office.longitude,
+                  office.name || "Office"
+                );
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-3xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-orange-600"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+              </svg>
+              Get Directions
+            </button>
+          )}
           <a
             href={office["Contact Number"] ? `tel:${office["Contact Number"].replace(/\s+/g, "")}` : "#"}
             className="inline-flex items-center justify-center rounded-3xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:border-orange-300 hover:text-orange-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
