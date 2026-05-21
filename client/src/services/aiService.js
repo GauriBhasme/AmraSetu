@@ -1,1 +1,0 @@
-//to send the Prompt from UI to Gemini

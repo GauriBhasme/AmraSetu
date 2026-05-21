@@ -1,82 +1,108 @@
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth";
+import React from "react";
 
-function Login() {
-  const { login, loginAsGuest } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [form, setForm] = useState({ email: "", password: "" });
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const redirectTo = location.state?.from?.pathname || "/dashboard";
-
-  const handleChange = (event) => {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setError("");
-    setSubmitting(true);
-
-    try {
-      await login(form.email, form.password);
-      navigate(redirectTo, { replace: true });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleGuestLogin = async () => {
-    setError("");
-    setSubmitting(true);
-
-    try {
-      await loginAsGuest();
-      navigate("/dashboard", { replace: true });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
+function Login({
+  loginEmail,
+  setLoginEmail,
+  loginPassword,
+  setLoginPassword,
+  handleLoginSubmit,
+  errors,
+  setCurrentView,
+}) {
   return (
-    <main className="auth-page">
-      <section className="auth-panel">
-        <h1>Log in</h1>
-        <form onSubmit={handleSubmit}>
-          <label>
-            Email
-            <input name="email" type="email" value={form.email} onChange={handleChange} required />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              value={form.password}
-              onChange={handleChange}
-              required
-            />
-          </label>
-          {error && <p className="form-error">{error}</p>}
-          <button type="submit" disabled={submitting}>
-            {submitting ? "Logging in..." : "Log in"}
-          </button>
-        </form>
-        <button className="secondary-button" type="button" onClick={handleGuestLogin} disabled={submitting}>
-          Continue as guest
-        </button>
-        <p>
-          New here? <Link to="/register">Create an account</Link>
-        </p>
-      </section>
-    </main>
+    <section className="relative min-h-[calc(100vh-80px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-orange-950 via-orange-900 to-amber-950 overflow-hidden">
+      {/* Visual background elements */}
+      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:24px_24px]"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-orange-600/20 rounded-full blur-[100px] pointer-events-none"></div>
+
+      <div className="max-w-md w-full relative z-10">
+        <div className="text-center mb-8">
+          <span className="text-orange-400 font-extrabold tracking-widest text-xs uppercase bg-orange-950/80 border border-orange-900 px-3 py-1 rounded-full">
+            Unified Citizen Login
+          </span>
+          <h2 className="text-3xl font-black text-white mt-4">Welcome back to AmraSetu</h2>
+          <p className="text-orange-100/70 text-sm mt-2">
+            Access your profile to check eligibility, submit forms, or saved schemes.
+          </p>
+        </div>
+
+        {/* Glassmorphic Login Card */}
+        <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-8 shadow-2xl text-white">
+          <form onSubmit={handleLoginSubmit} className="space-y-6">
+            {/* Email */}
+            <div>
+              <label
+                htmlFor="loginEmail"
+                className="block text-xs font-bold uppercase tracking-wider text-orange-200 mb-2"
+              >
+                Email Address
+              </label>
+              <input
+                type="text"
+                id="loginEmail"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="e.g. citizen@gmail.com"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white/15 transition-all text-white placeholder-white/30"
+              />
+              {errors.loginEmail && (
+                <p className="text-red-400 text-xs font-semibold mt-1.5 flex items-center">
+                  <span className="mr-1">⚠</span> {errors.loginEmail}
+                </p>
+              )}
+            </div>
+
+            {/* Password */}
+            <div>
+              <label
+                htmlFor="loginPassword"
+                className="block text-xs font-bold uppercase tracking-wider text-orange-200 mb-2"
+              >
+                Account Password
+              </label>
+              <input
+                type="password"
+                id="loginPassword"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white/15 transition-all text-white placeholder-white/30"
+              />
+              {errors.loginPassword && (
+                <p className="text-red-400 text-xs font-semibold mt-1.5 flex items-center">
+                  <span className="mr-1">⚠</span> {errors.loginPassword}
+                </p>
+              )}
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-black py-3.5 rounded-xl transition duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-orange-500 hover:-translate-y-0.5 transform cursor-pointer text-center"
+            >
+              Authenticate Account
+            </button>
+          </form>
+
+          {/* Switch to Register */}
+          <div className="border-t border-white/10 mt-6 pt-6 text-center text-sm">
+            <span className="text-white/60">New to the unified platform?</span>{" "}
+            <button
+              onClick={() => setCurrentView("register")}
+              className="text-orange-400 hover:text-orange-350 font-bold hover:underline cursor-pointer"
+            >
+              Register Profile
+            </button>
+          </div>
+
+          {/* Help tip */}
+          <div className="bg-orange-950/40 border border-orange-900/50 rounded-xl p-3 mt-6 text-xs text-orange-200/80 leading-relaxed text-center">
+            💡 <strong>Tip:</strong> Try logging in with keyword emails (e.g. <code>farmer@gmail.com</code> or{" "}
+            <code>student@gmail.com</code>) to test different personalized dashboards!
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
