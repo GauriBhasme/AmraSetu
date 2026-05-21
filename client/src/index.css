@@ -1,2 +1,20 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-neutral-450: #8a8a8a;
+  --color-neutral-750: #333333;
+  --color-neutral-850: #1f1f1f;
+  --color-neutral-955: #050505;
+
+  --color-gray-150: #ebeef1;
+  --color-gray-250: #dadfe5;
+  --color-gray-805: #1a232f;
+  --color-gray-855: #0d121c;
+
+  --color-orange-350: #fca55b;
+  --color-orange-650: #d64c0c;
+  --color-orange-850: #8b3012;
+  --color-orange-855: #8b3012;
+}
+
