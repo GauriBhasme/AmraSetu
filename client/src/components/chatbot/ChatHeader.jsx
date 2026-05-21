@@ -1,6 +1,6 @@
 import { useState } from 'react';
 const ChatHeader = () => {
-  const [selectlanguage, setLanguage] = useState("en-IN");
+  const [selectedLanguage, setSelectedLanguage] = useState("en-IN");
   return (
     <div className="border-b border-gray-800 p-4 bg-[#111111]">
 
@@ -24,7 +24,8 @@ const ChatHeader = () => {
             setSelectedLanguage(e.target.value)
           }
         >
-          <option value="en-IN" selected>English</option>
+          {/* {console.log("Language Changed to : ", selectedLanguage)} */}
+          <option value="en-IN">English</option>
           <option value="hi-IN">Hindi</option>
           <option value="mr-IN">Marathi</option>
         </select>

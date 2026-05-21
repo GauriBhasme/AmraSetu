@@ -1,10 +1,8 @@
 import express from 'express';
-import {sendMessage} from '../controller/chatController' 
+import {sendMessage} from '../controller/chatController.js' 
 
 const chatRouter = express.Router();
 
-chatRouter.post('api/chat/',(req,res)=>{
-
-});
+chatRouter.post('/',sendMessage);
 
 export default chatRouter;

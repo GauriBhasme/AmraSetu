@@ -1,12 +1,19 @@
 import VoiceButton from "./VoiceButton";
-
-const ChatInput = ({ message, setMessage }) => {
+const ChatInput = ({
+  message,
+  setMessage,
+  sendMessage,
+  selectedLanguage,
+}) => {
   return (
     <div className="border-t border-gray-800 bg-black p-4">
       
       <div className="flex items-center gap-3 bg-[#111111] rounded-2xl px-4 py-3">
         
-        <VoiceButton setMessage={setMessage} />
+        <VoiceButton
+          setMessage={setMessage}
+          selectedLanguage={selectedLanguage}
+        />
 
         <input
           type="text"
@@ -16,7 +23,7 @@ const ChatInput = ({ message, setMessage }) => {
           className="flex-1 bg-transparent outline-none text-white placeholder-gray-500"
         />
 
-        <button className="bg-orange-500 p-3 rounded-xl">
+        <button className="bg-orange-500 p-3 rounded-xl" onClick={sendMessage}>
           ➤
         </button>
 
