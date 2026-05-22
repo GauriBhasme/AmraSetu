@@ -1,51 +1,187 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import Groq from "groq-sdk";
 
-// Initialize the Gemini client using process.env for Node.js
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// -------------------------------------
+// INITIALIZE GROQ CLIENT
+// -------------------------------------
+
+const client = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
+});
 
 /**
- * Sends a message to Gemini with system instructions for persona and language
- * @param {string} userMessage - The user's query
- * @param {string} language - English, Hindi, or Marathi
- * @param {Array} history - Previous message history (optional)
+ * Generate grounded AI response
+ *
+ * @param {Object} params
+ * @param {String} params.context
+ * @param {String} params.language
+ * @param {Array} params.history
  */
-export async function generateAIResponse(userMessage, language, history = []) {
+
+export async function generateAIResponse({
+  context,
+  language = "English",
+  history = [],
+}) {
+
   try {
-    // Select the model (gemini-1.5-flash is stable, low latency, and highly reliable)
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
-      // System instructions lock the chatbot into its persona and enforce the selected language
-      systemInstruction: `
-        You are "AmraSathi", a helpful digital scheme assistant for the AmraSetu portal. 
-        Your primary job is to suggest central or state government welfare schemes (such as student scholarships, agricultural inputs, business loans like Stand-Up India).
-        
-        CRITICAL RULES:
-        1. You MUST respond ONLY in the following language: ${language}.
-        2. Keep your replies concise, structured, and easy to read for citizens.
-        3. If you recommend a scheme, list its key eligibility criteria.
-      `,
-    });
 
-    // Format the chat history to feed into Gemini's expected message format
-    const formattedHistory = history.map(msg => ({
-      role: msg.sender === "user" ? "user" : "model",
-      parts: [{ text: msg.text }],
-    }));
+    // -------------------------------------
+    // SYSTEM PROMPT
+    // -------------------------------------
 
-    // Start chat session
-    const chat = model.startChat({
-      history: formattedHistory,
-    });
+    const systemPrompt = `
+You are "AmraSathi",
+an intelligent hyperlocal AI assistant
+for the AmraSetu platform.
 
-    // Send message and return the text output
-    const result = await chat.sendMessage(userMessage);
-    const response = await result.response;
-    return response.text();
+ABOUT PLATFORM:
+AmraSetu helps citizens discover:
+- government schemes
+- hospitals
+- restaurants
+- events
+- local businesses
+- offices
+- local services
+
+STRICT RULES:
+
+1. Use ONLY the provided context data.
+
+2. Never invent fake places,
+schemes, offices, contacts,
+ratings, or information.
+
+3. If information is unavailable,
+say:
+"Sorry, I couldn't find verified information."
+
+4. Keep replies:
+- concise
+- practical
+- citizen-friendly
+- easy to understand
+
+5. Prefer:
+- verified places
+- high trust score
+- nearby results
+
+6. Explain briefly WHY
+a recommendation is useful.
+
+7. Use clean formatting:
+- bullet points
+- short paragraphs
+
+8. ALWAYS reply ONLY in:
+${language}
+
+9. Sound friendly and local.
+
+10. Never expose internal system data.
+`;
+
+    // -------------------------------------
+    // FORMAT CHAT HISTORY
+    // -------------------------------------
+
+    const formattedHistory =
+      history.map((msg) => ({
+        role:
+          msg.sender === "user"
+            ? "user"
+            : "assistant",
+
+        content: msg.text,
+      }));
+
+    // -------------------------------------
+    // FINAL MESSAGES ARRAY
+    // -------------------------------------
+
+    const messages = [
+
+      // SYSTEM PROMPT
+      {
+        role: "system",
+        content: systemPrompt,
+      },
+
+      // CHAT HISTORY
+      ...formattedHistory,
+
+      // CONTEXT AS USER MESSAGE
+      {
+        role: "user",
+        content: context,
+      },
+    ];
+
+    // -------------------------------------
+    // GROQ API CALL
+    // -------------------------------------
+
+    const response =
+      await client.chat.completions.create({
+
+        model:
+          "llama-3.3-70b-versatile",
+
+        messages,
+
+        // lower = less hallucination
+        temperature: 0.4,
+
+        max_tokens: 700,
+      });
+
+    // -------------------------------------
+    // EXTRACT AI REPLY
+    // -------------------------------------
+
+    const aiReply =
+      response.choices?.[0]
+      ?.message?.content
+      ||
+      "Sorry, no response generated.";
+
+    return aiReply;
+
   } catch (error) {
-    console.error("Gemini API Error:", error);
-    // Return a user-friendly fallback error message in the requested language
-    if (language === "Hindi") return "माफ़ कीजिये, सर्वर से संपर्क करने में असमर्थ। कृपया पुनः प्रयास करें।";
-    if (language === "Marathi") return "क्षमस्व, सर्व्हरशी जोडणी करण्यात अडचण आली आहे. कृपया पुन्हा प्रयत्न करा.";
-    return "Sorry, I am having trouble connecting to my servers right now. Please try again.";
+
+    console.error(
+      "Groq API Error:",
+      error
+    );
+
+    // -------------------------------------
+    // MULTILINGUAL FALLBACKS
+    // -------------------------------------
+
+    if (language === "Hindi") {
+
+      return `
+माफ़ कीजिये,
+सर्वर से संपर्क करने में समस्या आ रही है।
+कृपया कुछ समय बाद पुनः प्रयास करें।
+`;
+    }
+
+    if (language === "Marathi") {
+
+      return `
+क्षमस्व,
+सर्व्हरशी जोडण्यात समस्या येत आहे.
+कृपया थोड्या वेळाने पुन्हा प्रयत्न करा।
+`;
+    }
+
+    return `
+Sorry,
+I'm having trouble connecting
+to the AI service right now.
+Please try again later.
+`;
   }
 }

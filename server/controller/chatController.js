@@ -1,27 +1,123 @@
-import { generateAIResponse } from '../services/aiService.js';
-export const sendMessage = async (req, res) => {
-   console.log("Chat Route Hit");
+import { detectIntent }
+from "../services/intentService.js";
+
+import { extractEntities }
+from "../services/entityExtractor.js";
+
+import { searchData }
+from "../services/searchService.js";
+
+import { rankResults }
+from "../services/rankingService.js";
+
+import { buildContext }
+from "../services/contextBuilder.js";
+
+import { generateAIResponse }
+from "../services/aiService.js";
+
+export const sendMessage =
+async (req, res) => {
+
    try {
-      const { message, language } = req.body;
+
+      // ---------------------------------
+      // GET USER INPUT
+      // ---------------------------------
+
+      const {
+         message,
+         language,
+         userId,
+      } = req.body;
+
+      // ---------------------------------
+      // STEP 1 — DETECT INTENT
+      // ---------------------------------
+
+      const intent =
+         detectIntent(message);
+
+      // ---------------------------------
+      // STEP 2 — EXTRACT ENTITIES
+      // ---------------------------------
+
+      const entities =
+         extractEntities(message);
+
+      // ---------------------------------
+      // STEP 3 — SEARCH DATABASE
+      // ---------------------------------
+
+      const rawResults =
+         await searchData({
+            intent,
+            entities,
+            userMessage: message,
+         });
+
+      // ---------------------------------
+      // STEP 4 — RANK RESULTS
+      // ---------------------------------
+
+      const rankedResults =
+         rankResults({
+            results: rawResults,
+            entities,
+         });
+
+      // ---------------------------------
+      // STEP 5 — BUILD CONTEXT
+      // ---------------------------------
+
+      const context =
+         buildContext({
+            userMessage: message,
+            language,
+            intent,
+            entities,
+            rankedResults,
+         });
+
+      // ---------------------------------
+      // STEP 6 — GENERATE AI REPLY
+      // ---------------------------------
+
       const reply =
-         await generateAIResponse(message, language);
+         await generateAIResponse(
+            context,
+            language
+         );
+
+      // ---------------------------------
+      // STEP 7 — RETURN STRUCTURED RESPONSE
+      // ---------------------------------
 
       res.status(200).json({
+
+         success: true,
+
+         intent,
+
+         entities,
+
          reply,
+
+         data: rankedResults,
+
       });
-      // 1. detect intent
-
-      // 2. search relevant data
-
-      // 3. generate recommendation
-
-      // 4. create AI prompt
-
-      // 5. send to Gemini
-
-      // 6. return response
 
    } catch (error) {
+
       console.log(error);
+
+      res.status(500).json({
+
+         success: false,
+
+         message:
+            "Internal Server Error",
+
+      });
    }
-}
+};

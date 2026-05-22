@@ -7,6 +7,7 @@ dotenv.config();
 
 const port = process.env.PORT || 5000;
 
+//test connection to DB
 app.get("/health", (_req, res) => {
   res.status(200).json({ status: "ok", database: "supabase" });
 });
