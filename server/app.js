@@ -9,7 +9,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || "https://amra-setu.vercel.app/",
+    origin: process.env.CLIENT_ORIGIN || "https://amra-setu-j4no.vercel.app/",
     credentials: true,
   })
 );
