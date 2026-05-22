@@ -9,13 +9,25 @@ import geoRoutes from "./routes/geoRoutes.js";
 
 const app = express();
 
-const clientOrigin = process.env.CLIENT_ORIGIN 
-  ? process.env.CLIENT_ORIGIN.replace(/\/$/, "") 
-  : "http://localhost:5173";
+// const clientOrigin = process.env.CLIENT_ORIGIN 
+//   ? process.env.CLIENT_ORIGIN.replace(/\/$/, "") 
+//   : "http://localhost:5173";
+
+  //test connection to DB
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", database: "supabase" });
+});
+
+app.get("/", (_req, res) => {
+  res.send("AmraSetu Backend API Started");
+});
 
 app.use(
   cors({
-    origin: true,
+    origin: [
+      "http://localhost:5173",
+      "https://your-frontend.vercel.app",
+    ],
     credentials: true,
   })
 );
