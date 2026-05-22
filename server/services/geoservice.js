@@ -1,7 +1,6 @@
 import axios from "axios";
 
-const KEY=
-process.env.GEOAPIFY_KEY;
+const KEY= process.env.GEOAPIFY_KEY;
 
 export const geocode=
 (address)=>
