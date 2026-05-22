@@ -29,15 +29,14 @@ apiKey:KEY
 );
 
 export const places=
-(lat,lng)=>{
+(lat,lng,categories = "commercial")=>{
 
 return axios.get(
 "https://api.geoapify.com/v2/places",
 {
 params:{
 
-categories:
-"commercial",
+categories,
 
 filter:
 `circle:${lng},${lat},5000`,

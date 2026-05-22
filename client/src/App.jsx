@@ -463,88 +463,116 @@ schemeType
     );
   };
 
-  const handleRegisterSubmit = (
-    e
-  ) => {
-
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    setErrors({});
+    try {
+      const response = await fetch(`${API_URL}/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: registerForm.email,
+          password: registerForm.password,
+          name: registerForm.name,
+          mobile: registerForm.mobile,
+          state: registerForm.state,
+          age: registerForm.age,
+          category: registerForm.category,
+        }),
+      });
 
-    const mockUser = {
-      name: registerForm.name,
-      email:
-        registerForm.email,
-      category:
-        registerForm.category,
-      mobile:
-        registerForm.mobile,
-      state:
-        registerForm.state,
-      age: registerForm.age,
-    };
+      const data = await response.json();
+      if (!response.ok) {
+        setErrors({ general: data.message || "Registration failed" });
+        return;
+      }
 
-    localStorage.setItem(
-      "amrasetu_user",
-      JSON.stringify(
-        mockUser
-      )
-    );
+      localStorage.setItem("amrasetu_token", data.session.access_token);
+      localStorage.setItem("amrasetu_user", JSON.stringify(data.profile));
 
-    setLoggedInUser(
-      mockUser
-    );
-
-    navigate(
-      "/dashboard"
-    );
+      setLoggedInUser(data.profile);
+      navigate("/");
+    } catch (err) {
+      console.error("Registration error:", err);
+      setErrors({ general: "Unable to connect to auth server" });
+    }
   };
 
   // =========================
   // LOGIN
   // =========================
 
-  const handleLoginSubmit = (
-    e
-  ) => {
-
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    setErrors({});
+    try {
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: loginEmail,
+          password: loginPassword,
+        }),
+      });
 
-    const mockUser = {
-      name:
-        loginEmail.split(
-          "@"
-        )[0],
-      email: loginEmail,
-      category: "Student",
-    };
+      const data = await response.json();
+      if (!response.ok) {
+        setErrors({ general: data.message || "Login failed" });
+        return;
+      }
 
-    localStorage.setItem(
-      "amrasetu_user",
-      JSON.stringify(
-        mockUser
-      )
-    );
+      localStorage.setItem("amrasetu_token", data.session.access_token);
+      localStorage.setItem("amrasetu_user", JSON.stringify(data.profile));
 
-    setLoggedInUser(
-      mockUser
-    );
+      setLoggedInUser(data.profile);
+      navigate("/");
+    } catch (err) {
+      console.error("Login error:", err);
+      setErrors({ general: "Unable to connect to auth server" });
+    }
+  };
 
-    navigate(
-      "/dashboard"
-    );
+  // =========================
+  // GUEST LOGIN
+  // =========================
+
+  const handleGuestLogin = async () => {
+    try {
+      const response = await fetch(`${API_URL}/auth/anonymous`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await response.json();
+      if (response.ok) {
+        localStorage.setItem("amrasetu_token", data.session.access_token);
+        localStorage.setItem("amrasetu_user", JSON.stringify(data.profile));
+        setLoggedInUser(data.profile);
+        navigate("/");
+      }
+    } catch (err) {
+      console.error("Guest login failed:", err);
+    }
   };
 
   // =========================
   // LOGOUT
   // =========================
 
-  const handleLogout = () => {
-
-    localStorage.removeItem(
-      "amrasetu_user"
-    );
-
+  const handleLogout = async () => {
+    const token = localStorage.getItem("amrasetu_token");
+    try {
+      await fetch(`${API_URL}/auth/logout`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+    } catch (err) {
+      console.error("Logout request error:", err);
+    }
+    localStorage.removeItem("amrasetu_user");
+    localStorage.removeItem("amrasetu_token");
     setLoggedInUser(null);
-
     navigate("/");
   };
 
@@ -681,6 +709,7 @@ schemeType
                   handleLoginSubmit
                 }
                 errors={errors}
+                onGuestLogin={handleGuestLogin}
               />
             }
           />

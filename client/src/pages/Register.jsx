@@ -1,6 +1,18 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
+const getPasswordStrength = (pass) => {
+  if (!pass) return "";
+  if (pass.length < 6) return "Weak";
+  const hasLetters = /[a-zA-Z]/.test(pass);
+  const hasNumbers = /[0-9]/.test(pass);
+  const hasSpecial = /[^a-zA-Z0-9]/.test(pass);
+  if (pass.length >= 10 && hasLetters && hasNumbers) return "Strong";
+  if (hasLetters && hasNumbers && hasSpecial) return "Strong";
+  if (hasLetters && hasNumbers) return "Medium";
+  return "Weak";
+};
+
 function Register({
   registerForm,
   handleRegisterChange,
@@ -8,7 +20,6 @@ function Register({
   errors,
   occupationCategories,
   indianStates,
-  getPasswordStrength,
 }) {
   return (
     <section className="relative min-h-[calc(100vh-80px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-orange-950 via-orange-900 to-amber-950 overflow-hidden">
@@ -27,6 +38,12 @@ function Register({
 
         {/* Glassmorphic Register Card */}
         <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl text-white">
+          {errors.general && (
+            <div className="bg-rose-500/20 border border-rose-500/50 rounded-xl p-3.5 mb-5 text-sm font-bold text-rose-200 flex items-center space-x-2">
+              <span>⚠</span>
+              <span>{errors.general}</span>
+            </div>
+          )}
           <form onSubmit={handleRegisterSubmit} className="space-y-5">
             {/* Two-Column Grid */}
             <div className="grid gap-5 sm:grid-cols-2">

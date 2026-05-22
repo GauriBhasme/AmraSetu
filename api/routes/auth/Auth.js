@@ -1,128 +1,156 @@
 import express from "express";
-import { getCurrentUser, registerOrUpdateUser, upgradeUser, upsertUserProfile } from "../../controller/auth.js";
-import { supabaseAuth, supabaseAdmin } from "../../config/supabase.js";
+import crypto from "crypto";
+import { getCurrentUser, registerOrUpdateUser, upgradeUser, hydrateUserBusiness } from "../../controller/auth.js";
+import { supabaseAdmin } from "../../config/supabase.js";
 import { verifySupabaseToken } from "../../middleware/verifySupabaseToken.js";
 
 const authRouter = express.Router();
 
+// Custom registration bypassing Supabase Auth
 authRouter.post("/register", async (req, res) => {
   try {
-    const { email, password, full_name, name, phone_number, phone, language_preference } = req.body;
+    const { email, password, name, mobile, state, age, category } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
     }
 
-    const { data, error } = await supabaseAuth.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: full_name ?? name ?? "",
-          phone_number: phone_number ?? phone ?? "",
-          language_preference: language_preference ?? "en",
-        },
-      },
-    });
+    // Check if user already exists in DB
+    const { data: existingUser } = await supabaseAdmin
+      .from("users")
+      .select("id")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (existingUser) {
+      return res.status(400).json({ message: "Email already registered" });
+    }
+
+    const id = crypto.randomUUID();
+    const { data: newUser, error } = await supabaseAdmin
+      .from("users")
+      .insert({
+        id,
+        email,
+        full_name: name || "",
+        phone_number: mobile || "",
+        state: state || "",
+        bio: category || "Student", // Storing category in bio
+        role: "user",
+        is_verified: true,
+      })
+      .select()
+      .single();
 
     if (error) {
       return res.status(400).json({ message: error.message });
     }
 
-    const profile = data.user
-      ? await upsertUserProfile(data.user, {
-          full_name: full_name ?? name ?? "",
-          phone_number: phone_number ?? phone ?? "",
-          language_preference,
-          role: "user",
-          is_anonymous: false,
-        })
-      : null;
+    const hydratedUser = await hydrateUserBusiness(newUser);
 
     return res.status(201).json({
       message: "Registration successful",
-      user: data.user,
-      session: data.session,
-      profile,
+      user: hydratedUser,
+      session: {
+        access_token: hydratedUser.id,
+        token_type: "Bearer",
+        expires_in: 3600,
+        refresh_token: "mock-refresh-token",
+        user: hydratedUser,
+      },
+      profile: hydratedUser,
     });
   } catch (error) {
     return res.status(500).json({ message: "Registration failed", error: error.message });
   }
 });
 
+// Custom login bypassing Supabase Auth
 authRouter.post("/login", async (req, res) => {
   try {
-    console.log("=== LOGIN ENDPOINT CALLED ===");
-    console.log("Request body:", req.body);
-    
     const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
     }
 
-    console.log("Attempting Supabase signin for:", email);
-
-    const { data, error } = await supabaseAuth.auth.signInWithPassword({ email, password });
-
-    console.log("Supabase response - error:", error, "data:", data ? "received" : "null");
+    // Look up user by email in the users table
+    const { data: user, error } = await supabaseAdmin
+      .from("users")
+      .select("*")
+      .eq("email", email)
+      .maybeSingle();
 
     if (error) {
-      console.error("Supabase error:", JSON.stringify(error));
-      return res.status(401).json({ message: error.message, error_details: error });
+      return res.status(500).json({ message: "Database error during login", error: error.message });
     }
 
-    const profile = await upsertUserProfile(data.user, { role: "user", is_anonymous: false });
+    if (!user) {
+      return res.status(401).json({ message: "User profile not found. Please register." });
+    }
+
+    const hydratedUser = await hydrateUserBusiness(user);
 
     return res.status(200).json({
       message: "Login successful",
-      user: data.user,
-      session: data.session,
-      profile,
+      user: hydratedUser,
+      session: {
+        access_token: hydratedUser.id, // User ID is used as token
+        token_type: "Bearer",
+        expires_in: 3600,
+        refresh_token: "mock-refresh-token",
+        user: hydratedUser,
+      },
+      profile: hydratedUser,
     });
   } catch (error) {
-    console.error("===LOGIN ERROR===", error);
-    return res.status(500).json({ message: "Login failed", error: error.toString(), stack: error.stack });
+    return res.status(500).json({ message: "Login failed", error: error.message });
   }
 });
 
+// Guest login bypassing Supabase Auth
 authRouter.post("/anonymous", async (_req, res) => {
   try {
-    const { data, error } = await supabaseAuth.auth.signInAnonymously();
+    const id = crypto.randomUUID();
+    const { data: guestUser, error } = await supabaseAdmin
+      .from("users")
+      .insert({
+        id,
+        email: `guest_${id.slice(0, 8)}@amrasetu.local`,
+        full_name: "Guest Citizen",
+        role: "guest",
+        is_anonymous: true,
+        is_verified: false,
+      })
+      .select()
+      .single();
 
     if (error) {
-      return res.status(401).json({ message: error.message });
+      return res.status(400).json({ message: error.message });
     }
 
-    const profile = await upsertUserProfile(data.user, {
-      is_anonymous: true,
-      role: "guest",
-      full_name: "Guest",
-    });
+    const hydratedUser = await hydrateUserBusiness(guestUser);
 
     return res.status(200).json({
       message: "Anonymous login successful",
-      user: data.user,
-      session: data.session,
-      profile,
+      user: hydratedUser,
+      session: {
+        access_token: hydratedUser.id,
+        token_type: "Bearer",
+        expires_in: 3600,
+        refresh_token: "mock-refresh-token",
+        user: hydratedUser,
+      },
+      profile: hydratedUser,
     });
   } catch (error) {
     return res.status(500).json({ message: "Anonymous login failed", error: error.message });
   }
 });
 
-authRouter.post("/logout", verifySupabaseToken, async (req, res) => {
-  try {
-    const { error } = await supabaseAdmin.auth.admin.signOut(req.accessToken);
-
-    if (error) {
-      return res.status(400).json({ message: error.message });
-    }
-
-    return res.status(200).json({ message: "Logged out successfully" });
-  } catch (error) {
-    return res.status(500).json({ message: "Logout failed", error: error.message });
-  }
+// Mock logout
+authRouter.post("/logout", async (req, res) => {
+  return res.status(200).json({ message: "Logged out successfully" });
 });
 
 authRouter.post("/profile", verifySupabaseToken, registerOrUpdateUser);

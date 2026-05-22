@@ -93,45 +93,63 @@ function ConnectBusiness({ loggedInUser, setLoggedInUser }) {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateStep()) return;
 
-    // Connect the business
-    const connectedBusiness = {
-      name: formData.orgName,
-      category: formData.category,
-      description: formData.description,
-      email: formData.email,
-      contact: formData.contact,
-      address: formData.address,
-      pinCode: formData.pinCode,
-      gstin: formData.gstin.toUpperCase(),
-      pan: formData.pan.toUpperCase(),
-      timings: formData.timings,
-      website: formData.website || `https://${formData.orgName.toLowerCase().replace(/[^a-z0-9]/g, "")}.amravati.org`,
-      trustScore: 98,
-      postsCount: 24,
-      reachCount: "12.4k",
-      clicksCount: 892,
-      profileCompletion: 90,
-      recentActivity: [
-        { id: 1, type: "Event", title: "Annual Heritage Walk Registration", postedTime: "2h ago", status: "ACTIVE" },
-        { id: 2, type: "Offer", title: "Weekend Craft Bazaar Offer", postedTime: "5h ago", status: "IN REVIEW" }
-      ]
-    };
+    setErrors({});
+    const token = localStorage.getItem("amrasetu_token");
+    const API_URL = import.meta.env.VITE_API_URL;
 
-    const updatedUser = {
-      ...loggedInUser,
-      business: connectedBusiness
-    };
+    try {
+      const response = await fetch(`${API_URL}/businesses`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: formData.orgName,
+          category: formData.category,
+          description: formData.description,
+          email: formData.email,
+          contact: formData.contact,
+          address: formData.address,
+          pincode: formData.pinCode,
+          gstin: formData.gstin.toUpperCase(),
+          pan: formData.pan.toUpperCase(),
+          timings: formData.timings,
+          website: formData.website || `https://${formData.orgName.toLowerCase().replace(/[^a-z0-9]/g, "")}.amravati.org`,
+          trust_score: 98,
+          is_verified: true
+        })
+      });
 
-    // Save globally
-    setLoggedInUser(updatedUser);
-    localStorage.setItem("amrasetu_user", JSON.stringify(updatedUser));
+      const bizData = await response.json();
 
-    // Redirect to profile page with state
-    navigate("/profile", { state: { businessConnectedSuccess: true } });
+      if (!response.ok) {
+        setErrors({ general: bizData.message || "Failed to connect business. Please try again." });
+        return;
+      }
+
+      const profileResponse = await fetch(`${API_URL}/auth/me`, {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+      const profileData = await profileResponse.json();
+
+      if (profileResponse.ok && profileData.user) {
+        setLoggedInUser(profileData.user);
+        localStorage.setItem("amrasetu_user", JSON.stringify(profileData.user));
+        navigate("/profile", { state: { businessConnectedSuccess: true } });
+      } else {
+        setErrors({ general: "Failed to update profile session." });
+      }
+    } catch (err) {
+      console.error("Connect business error:", err);
+      setErrors({ general: "Unable to connect to server. Please check your connection." });
+    }
   };
 
   return (
@@ -198,6 +216,11 @@ function ConnectBusiness({ loggedInUser, setLoggedInUser }) {
 
         {/* Dynamic Forms steps */}
         <div className="space-y-6 flex-grow animate-fadeIn">
+          {errors.general && (
+            <div className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-450 rounded-xl text-xs font-bold">
+              {errors.general}
+            </div>
+          )}
           
           {/* STEP 1: Basic details */}
           {step === 1 && (

@@ -2,7 +2,7 @@
 import express from 'express'
 import {
   createEventController
-} from '../controllers/eventController.js'
+} from '../controller/eventController.js'
 
 const router = express.Router()
 

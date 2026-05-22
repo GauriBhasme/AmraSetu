@@ -44,11 +44,16 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
   // Form State for contact information
   const [contactForm, setContactForm] = useState({
     email: business?.email || "",
-    phone: business?.phone || "",
+    phone: business?.contact || business?.phone || "",
     website: business?.website || "",
     address: business?.address || "",
     pincode: business?.pincode || "",
   });
+
+  // Dynamic activities & reviews states
+  const [events, setEvents] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [loadingActivity, setLoadingActivity] = useState(false);
 
   // Dashboard toggles and banners
   const [timeRange, setTimeRange] = useState("7days"); // "7days" | "30days"
@@ -63,7 +68,7 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
     if (business) {
       setContactForm({
         email: business.email || "",
-        phone: business.phone || "",
+        phone: business.contact || business.phone || "",
         website: business.website || "",
         address: business.address || "",
         pincode: business.pincode || "",
@@ -74,6 +79,39 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
       });
     }
   }, [business]);
+
+  // Fetch business events and reviews dynamically
+  useEffect(() => {
+    if (!business?.id) return;
+
+    const fetchBusinessActivity = async () => {
+      setLoadingActivity(true);
+      try {
+        const token = localStorage.getItem("amrasetu_token");
+        const API_URL = import.meta.env.VITE_API_URL;
+        
+        // Fetch events for this business
+        const eventsRes = await fetch(`${API_URL}/events?business_id=${business.id}`);
+        const eventsJson = await eventsRes.json();
+        if (eventsRes.ok) {
+          setEvents(eventsJson.data || []);
+        }
+
+        // Fetch reviews for this business
+        const reviewsRes = await fetch(`${API_URL}/reviews?business_id=${business.id}`);
+        const reviewsJson = await reviewsRes.json();
+        if (reviewsRes.ok) {
+          setReviews(reviewsJson.data || []);
+        }
+      } catch (err) {
+        console.error("Error loading business activity/reviews:", err);
+      } finally {
+        setLoadingActivity(false);
+      }
+    };
+
+    fetchBusinessActivity();
+  }, [business?.id]);
 
   // Show a premium toast notification
   const showToast = (message, type = "success") => {
@@ -150,39 +188,51 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
   }
 
   // Handle Event Submit
-  const handleEventSubmit = (e) => {
+  const handleEventSubmit = async (e) => {
     e.preventDefault();
     if (!eventForm.title.trim() || !eventForm.date) {
       showToast("Please enter an event title and select a date.", "error");
       return;
     }
 
-    const newActivity = {
-      id: Date.now(),
-      type: "Event",
-      title: eventForm.title,
-      postedTime: "Just now",
-      status: "ACTIVE",
-      details: {
-        category: eventForm.category,
-        date: eventForm.date,
-        time: eventForm.time || "10:00 AM",
-        description: eventForm.description,
-        capacity: eventForm.capacity || "Unlimited",
-      },
-    };
+    const token = localStorage.getItem("amrasetu_token");
+    const API_URL = import.meta.env.VITE_API_URL;
 
-    const updatedActivityList = [newActivity, ...(business.recentActivity || [])];
-    const updatedBusiness = {
-      ...business,
-      postsCount: (business.postsCount || 0) + 1,
-      recentActivity: updatedActivityList,
-    };
+    try {
+      const response = await fetch(`${API_URL}/events`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          business_id: business.id,
+          name: eventForm.title,
+          type: eventForm.category,
+          description: eventForm.description,
+          date: eventForm.date,
+          timings: eventForm.time || "10:00 AM",
+          address: business.address || "Amravati, Maharashtra",
+          contact: business.contact || business.email || "",
+          approval_status: "ACTIVE",
+          image_url: "/cultural_fest_banner.png"
+        })
+      });
 
-    saveBusinessData(updatedBusiness);
-    setActiveModal(null);
-    setEventForm({ title: "", category: "Heritage Walk", date: "", time: "", description: "", capacity: "" });
-    showToast(`Event "${newActivity.title}" published successfully!`);
+      const data = await response.json();
+      if (!response.ok) {
+        showToast(data.message || "Failed to publish event.", "error");
+        return;
+      }
+
+      setEvents((prev) => [data.data, ...prev]);
+      setActiveModal(null);
+      setEventForm({ title: "", category: "Heritage Walk", date: "", time: "", description: "", capacity: "" });
+      showToast(`Event "${data.data.name}" published successfully!`);
+    } catch (err) {
+      console.error("Create event error:", err);
+      showToast("Unable to connect to server.", "error");
+    }
   };
 
   // Handle Service Submit
@@ -233,34 +283,76 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
   };
 
   // Handle Timings Update
-  const handleTimingsSubmit = (e) => {
+  const handleTimingsSubmit = async (e) => {
     e.preventDefault();
     const formattedTimings = `${timingsForm.weekdays} | ${timingsForm.weekends}`;
-    const updatedBusiness = {
-      ...business,
-      timings: formattedTimings,
-    };
+    
+    const token = localStorage.getItem("amrasetu_token");
+    const API_URL = import.meta.env.VITE_API_URL;
 
-    saveBusinessData(updatedBusiness);
-    setActiveModal(null);
-    showToast("Operating hours updated successfully.");
+    try {
+      const response = await fetch(`${API_URL}/businesses/${business.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          timings: formattedTimings
+        })
+      });
+
+      const resData = await response.json();
+      if (!response.ok) {
+        showToast(resData.message || "Failed to update timings.", "error");
+        return;
+      }
+
+      saveBusinessData(resData.data);
+      setActiveModal(null);
+      showToast("Operating hours updated successfully.");
+    } catch (err) {
+      console.error("Update timings error:", err);
+      showToast("Unable to connect to server.", "error");
+    }
   };
 
   // Handle Contact Update
-  const handleContactSubmit = (e) => {
+  const handleContactSubmit = async (e) => {
     e.preventDefault();
-    const updatedBusiness = {
-      ...business,
-      email: contactForm.email,
-      phone: contactForm.phone,
-      website: contactForm.website,
-      address: contactForm.address,
-      pincode: contactForm.pincode,
-    };
+    
+    const token = localStorage.getItem("amrasetu_token");
+    const API_URL = import.meta.env.VITE_API_URL;
 
-    saveBusinessData(updatedBusiness);
-    setActiveModal(null);
-    showToast("Contact details synchronized.");
+    try {
+      const response = await fetch(`${API_URL}/businesses/${business.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          email: contactForm.email,
+          contact: contactForm.phone,
+          website: contactForm.website,
+          address: contactForm.address,
+          pincode: contactForm.pincode,
+        })
+      });
+
+      const resData = await response.json();
+      if (!response.ok) {
+        showToast(resData.message || "Failed to update contact details.", "error");
+        return;
+      }
+
+      saveBusinessData(resData.data);
+      setActiveModal(null);
+      showToast("Contact details synchronized.");
+    } catch (err) {
+      console.error("Update contact error:", err);
+      showToast("Unable to connect to server.", "error");
+    }
   };
 
   // Mock engagement data
@@ -799,47 +891,77 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
               </div>
 
               <div className="divide-y divide-gray-100 dark:divide-neutral-800/80">
-                {(!business.recentActivity || business.recentActivity.length === 0) ? (
-                  <p className="text-xs text-gray-400 dark:text-neutral-550 text-center py-6">
+                {(!events || events.length === 0) ? (
+                  <p className="text-xs text-gray-400 dark:text-neutral-555 text-center py-6 font-medium">
                     No recent events or promotions published.
                   </p>
                 ) : (
-                  business.recentActivity.map((activity, idx) => (
+                  events.map((activity, idx) => (
                     <div key={activity.id || idx} className="py-3.5 flex items-center justify-between gap-4 text-left">
                       <div className="space-y-1 min-w-0">
-                        <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                          activity.type === "Event"
-                            ? "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30"
-                            : "bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30"
-                        }`}>
-                          {activity.type}
+                        <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30">
+                          {activity.type || "Event"}
                         </span>
                         <h4 className="text-xs font-black text-gray-800 dark:text-neutral-200 truncate mt-1">
-                          {activity.title}
+                          {activity.name || activity.title}
                         </h4>
                         <p className="text-[9px] text-gray-400 dark:text-neutral-500 font-medium">
-                          Published {activity.postedTime || "recently"}
+                          Date: {activity.date} | Timings: {activity.timings}
                         </p>
                       </div>
 
                       <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md shrink-0 border ${
-                        activity.status === "ACTIVE"
+                        activity.approval_status === "ACTIVE"
                           ? "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-450 border-emerald-100 dark:border-emerald-900/30"
                           : "bg-yellow-50 dark:bg-yellow-950/20 text-yellow-600 dark:text-yellow-450 border-yellow-100 dark:border-yellow-900/30"
                       }`}>
-                        {activity.status}
+                        {activity.approval_status || "ACTIVE"}
                       </span>
                     </div>
                   ))
                 )}
               </div>
+            </div>
 
-              <button
-                onClick={() => alert("Content history viewer is fully active. All historical updates are synced with local state.")}
-                className="w-full text-center text-xs font-bold text-gray-500 hover:text-orange-500 dark:text-neutral-450 dark:hover:text-orange-400 transition-colors pt-2 block border-0 bg-transparent cursor-pointer"
-              >
-                View All History →
-              </button>
+            {/* Citizen Reviews Card */}
+            <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800/80 rounded-3xl p-6 shadow-lg space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-black text-gray-900 dark:text-white flex items-center space-x-2">
+                  <span>⭐</span>
+                  <span>Citizen Reviews</span>
+                </h3>
+                <span className="text-[10px] font-bold text-orange-650 dark:text-orange-500 bg-orange-50 dark:bg-orange-500/10 px-2 py-0.5 rounded-md">
+                  {reviews.length} total
+                </span>
+              </div>
+
+              <div className="divide-y divide-gray-100 dark:divide-neutral-800/80 max-h-80 overflow-y-auto pr-1">
+                {reviews.length === 0 ? (
+                  <p className="text-xs text-gray-400 dark:text-neutral-550 text-center py-6 font-medium">
+                    No reviews submitted yet.
+                  </p>
+                ) : (
+                  reviews.map((rev) => (
+                    <div key={rev.id} className="py-3 flex flex-col space-y-1 text-left">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold text-gray-800 dark:text-neutral-200">
+                          {rev.is_anonymous ? "Anonymous Citizen" : (rev.users?.full_name || "Citizen")}
+                        </span>
+                        <div className="flex items-center text-amber-500 text-[10px]">
+                          {"★".repeat(rev.rating)}
+                          {"☆".repeat(5 - rev.rating)}
+                        </div>
+                      </div>
+                      <p className="text-xs text-gray-600 dark:text-neutral-400 font-medium">
+                        "{rev.comment}"
+                      </p>
+                      <span className="text-[9px] text-gray-400 dark:text-neutral-550 block">
+                        {rev.created_at ? new Date(rev.created_at).toLocaleDateString() : "Just now"}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
 
           </div>

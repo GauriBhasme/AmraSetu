@@ -35,6 +35,18 @@ export const upsertUserProfile = async (authUser, overrides = {}) => {
   return data;
 };
 
+export const hydrateUserBusiness = async (user) => {
+  if (!user) return null;
+  user.category = user.bio || "Student";
+  const { data: business } = await supabaseAdmin
+    .from("businesses")
+    .select("*")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  user.business = business || null;
+  return user;
+};
+
 export const registerOrUpdateUser = async (req, res) => {
   try {
     const authUser = {
@@ -50,10 +62,11 @@ export const registerOrUpdateUser = async (req, res) => {
     }
 
     const user = await upsertUserProfile(authUser, req.body);
+    const hydratedUser = await hydrateUserBusiness(user);
 
     return res.status(200).json({
       message: "User profile saved",
-      user,
+      user: hydratedUser,
     });
   } catch (error) {
     return res.status(500).json({ message: "Unable to save user profile", error: error.message });
@@ -72,7 +85,9 @@ export const getCurrentUser = async (req, res) => {
       return res.status(404).json({ message: "User profile not found", error: error.message });
     }
 
-    return res.status(200).json({ user });
+    const hydratedUser = await hydrateUserBusiness(user);
+
+    return res.status(200).json({ user: hydratedUser });
   } catch (error) {
     return res.status(500).json({ message: "Unable to load user profile", error: error.message });
   }
@@ -115,9 +130,11 @@ export const upgradeUser = async (req, res) => {
       return res.status(404).json({ message: "User profile not found", error: error.message });
     }
 
+    const hydratedUser = await hydrateUserBusiness(user);
+
     return res.status(200).json({
       message: "User upgraded successfully",
-      user,
+      user: hydratedUser,
     });
   } catch (error) {
     return res.status(500).json({ message: "Unable to upgrade user", error: error.message });
