@@ -26,7 +26,7 @@ app.use(
   cors({
     origin: [
       "http://localhost:5173",
-      "https://your-frontend.vercel.app",
+      "https://amra-setu-j4no.vercel.app/",
     ],
     credentials: true,
   })
