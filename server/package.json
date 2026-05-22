@@ -1,19 +1,22 @@
 {
   "name": "server",
   "version": "1.0.0",
-  "description": "This is a community app for amravati city",
+  "description": "This is a community app for Amravati city",
   "license": "ISC",
   "author": "",
   "type": "module",
-  "main": "server.js",
+  "main": "index.js",
+
   "scripts": {
-    "test": "npm start",
+    "dev": "nodemon server.js",
     "start": "node server.js"
   },
+
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "@supabase/supabase-js": "^2.106.0",
-    "cors": "^2.8.6",
+    "axios": "^1.16.1",
+    "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "firebase": "^12.13.0",
@@ -21,6 +24,7 @@
     "groq-sdk": "^1.2.0",
     "ws": "^8.20.1"
   },
+
   "devDependencies": {
     "nodemon": "^3.1.14"
   }

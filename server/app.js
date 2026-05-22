@@ -5,7 +5,7 @@ import resourceRouter from "./routes/resources.js";
 import chatRouter from './routes/chatRoutes.js';
 import geoRoutes from "../routes/geoRoutes.js";
 
-const app = express()
+const app = express();
 
 app.use(
   cors({
@@ -13,12 +13,16 @@ app.use(
     credentials: true,
   })
 );
+
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+
+app.use(express.urlencoded({
+  extended: true
+}));
 
 app.use("/api/auth", authRouter);
 app.use('/api/chat', chatRouter);
 app.use("/api", resourceRouter);
 app.use("/api/geo", geoRoutes);
 
-export default app
+export default app;

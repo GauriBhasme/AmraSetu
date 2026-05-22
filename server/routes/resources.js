@@ -6,11 +6,11 @@ import {
   listResources,
   updateResource,
 } from "../controller/resources.js";
-import { verifyRole, verifySupabaseToken } from "../middleware/verifySupabaseToken.js";
+import { verifyRole } from "../middleware/verifySupabaseToken.js";
 
 const router = express.Router();
 
-router.use(verifySupabaseToken);
+//router.use(verifySupabaseToken);
 
 router.get("/:resource", listResources);
 router.get("/:resource/:id", getResource);
