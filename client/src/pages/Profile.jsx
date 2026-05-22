@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 
 function Profile({
@@ -10,10 +10,46 @@ function Profile({
   setSelectedLanguage,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme } = useApp();
 
+  const [showSuccessBanner, setShowSuccessBanner] = useState(
+    location.state?.businessConnectedSuccess || false
+  );
+
+  // Clear success state after displaying it once
+  useEffect(() => {
+    if (location.state?.businessConnectedSuccess) {
+      window.history.replaceState({}, document.title);
+    }
+  }, [location]);
+
+  // Mock Saved Places (12 places in Amravati)
+  const savedPlaces = [
+    { id: 1, name: "Ambadevi Temple", category: "Heritage & Spiritual", address: "Gandhi Chowk, Amravati", rating: "4.8/5" },
+    { id: 2, name: "Chhatri Talao", category: "Nature & Leisure", address: "Malkhed Road, Amravati", rating: "4.5/5" },
+    { id: 3, name: "Melghat Tiger Reserve", category: "Adventure & Wildlife", address: "Chikhaldara, Amravati District", rating: "4.9/5" },
+    { id: 4, name: "Wadali Garden & Lake", category: "Nature & Parks", address: "Chandur Railway Road, Amravati", rating: "4.3/5" },
+    { id: 5, name: "Kondeshwar Temple", category: "Spiritual & Nature", address: "Kondeshwar, Amravati", rating: "4.6/5" },
+    { id: 6, name: "Bamboo Garden", category: "Nature & Research", address: "Wadali, Amravati", rating: "4.4/5" },
+    { id: 7, name: "HVPM Sports Complex", category: "Sports & Wellness", address: "HVPM Campus, Amravati", rating: "4.7/5" },
+    { id: 8, name: "Chikhaldara Hill Station", category: "Tourism & Scenic", address: "Chikhaldara, Amravati District", rating: "4.8/5" },
+    { id: 9, name: "Kaundinyapur Temple", category: "Historical & Spiritual", address: "Kaundinyapur, Amravati", rating: "4.5/5" },
+    { id: 10, name: "Upper Wardha Dam", category: "Scenic & Picnic Spot", address: "Simhora, Amravati District", rating: "4.2/5" },
+    { id: 11, name: "Gawilghur Fort", category: "Heritage & History", address: "Chikhaldara, Amravati", rating: "4.6/5" },
+    { id: 12, name: "Amravati Central Museum", category: "Culture & Education", address: "Camp Area, Amravati", rating: "4.1/5" },
+  ];
+
+  // Mock Reviews (28 contributions shared -> let's list some key ones)
+  const myReviews = [
+    { id: 1, place: "Ambadevi Temple", rating: 5, date: "May 18, 2026", comment: "Highly spiritual environment. The temple complex is extremely clean and well-managed during festivals." },
+    { id: 2, place: "Chhatri Talao", rating: 4, date: "May 10, 2026", comment: "Beautiful sunset point. The boating area has been renovated recently and is perfect for family weekends." },
+    { id: 3, place: "Mahanagar Palika Civic Center", rating: 4, date: "April 28, 2026", comment: "The counter staff helped me verify my domicile certificate requirements. Very polite service." },
+    { id: 4, place: "Wadali Garden", rating: 5, date: "April 15, 2026", comment: "Great collection of botanical species. Excellent place for kids to learn about nature." },
+  ];
+
   // Modal active states
-  const [activeModal, setActiveModal] = useState(null); // "applied" | "history" | "settings" | "support"
+  const [activeModal, setActiveModal] = useState(null); // "applied" | "history" | "settings" | "support" | "savedPlaces" | "myReviews"
 
   // Settings State Toggles
   const [settings, setSettings] = useState({
@@ -105,6 +141,28 @@ function Profile({
   return (
     <section className="bg-gray-50 dark:bg-neutral-950 min-h-screen py-10 transition-colors duration-300">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
+
+        {showSuccessBanner && (
+          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-450 p-4 rounded-2xl flex items-center justify-between shadow-sm animate-fadeIn">
+            <div className="flex items-center space-x-3">
+              <span className="text-xl">🎉</span>
+              <div className="text-left">
+                <p className="text-sm font-extrabold text-gray-900 dark:text-white">Business Connected Successfully!</p>
+                <p className="text-xs text-gray-500 dark:text-neutral-400 mt-0.5">
+                  Your organization is now linked. You can manage administrative tools and track business insights.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowSuccessBanner(false)}
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-250 p-1 bg-gray-100 dark:bg-neutral-800 rounded-full cursor-pointer transition-colors border-0"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
         
         {/* Profile Card Header */}
         <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden flex flex-col items-center text-center">
@@ -173,86 +231,237 @@ function Profile({
           </div>
         </div>
 
-        {/* My Activities Section */}
+        {/* My Activities Section (2x2 Grid) */}
         <div className="space-y-3">
           <span className="text-xs font-black text-gray-400 dark:text-neutral-500 uppercase tracking-widest px-1">
             My Activities
           </span>
 
-          <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl overflow-hidden shadow-md divide-y divide-gray-100 dark:divide-neutral-800/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            
+            {/* Saved Places */}
+            <button
+              onClick={() => setActiveModal("savedPlaces")}
+              className="flex items-start justify-between p-5 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl hover:border-orange-500/40 dark:hover:border-orange-500/30 hover:shadow-lg transition-all duration-300 text-left group cursor-pointer"
+            >
+              <div className="flex items-start space-x-4">
+                <div className="bg-orange-50 dark:bg-orange-500/10 p-3 rounded-2xl text-orange-600 dark:text-orange-500 shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="text-base font-extrabold text-gray-800 dark:text-neutral-200">Saved Places</h4>
+                  <p className="text-xs text-gray-400 dark:text-neutral-450 mt-1">12 heritage & utility locations in Amravati</p>
+                </div>
+              </div>
+              <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2.5 py-1 rounded-full shrink-0">12</span>
+            </button>
+
             {/* Saved Schemes */}
             <Link
               to="/saved"
-              className="flex items-center justify-between p-5 hover:bg-gray-50 dark:hover:bg-neutral-850/40 transition-colors group cursor-pointer"
+              className="flex items-start justify-between p-5 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl hover:border-orange-500/40 dark:hover:border-orange-500/30 hover:shadow-lg transition-all duration-300 text-left group cursor-pointer"
             >
-              <div className="flex items-center space-x-4">
-                <div className="bg-orange-50 dark:bg-orange-500/10 p-2.5 rounded-xl text-orange-600 dark:text-orange-500">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div className="flex items-start space-x-4">
+                <div className="bg-orange-50 dark:bg-orange-500/10 p-3 rounded-2xl text-orange-600 dark:text-orange-500 shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                   </svg>
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-gray-800 dark:text-neutral-200">Saved Schemes</h4>
-                  <p className="text-xs text-gray-400 dark:text-neutral-400 mt-0.5">View your {savedSchemeIds.length} bookmarked welfare programs</p>
+                  <h4 className="text-base font-extrabold text-gray-800 dark:text-neutral-200">Saved Schemes</h4>
+                  <p className="text-xs text-gray-400 dark:text-neutral-450 mt-1">View your bookmarked welfare benefits</p>
                 </div>
               </div>
-              <div className="flex items-center space-x-2 text-gray-400 dark:text-neutral-500 group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors">
-                <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2 py-0.5 rounded-full">{savedSchemeIds.length}</span>
-                <svg className="w-5 h-5 transform group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </div>
+              <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2.5 py-1 rounded-full shrink-0">{savedSchemeIds.length}</span>
             </Link>
-
-            {/* Applied Schemes */}
-            <button
-              onClick={() => setActiveModal("applied")}
-              className="w-full flex items-center justify-between p-5 hover:bg-gray-50 dark:hover:bg-neutral-850/40 transition-colors text-left group cursor-pointer"
-            >
-              <div className="flex items-center space-x-4">
-                <div className="bg-orange-50 dark:bg-orange-500/10 p-2.5 rounded-xl text-orange-600 dark:text-orange-500">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                  </svg>
-                </div>
-                <div>
-                  <h4 className="text-base font-bold text-gray-800 dark:text-neutral-200">Applied Schemes</h4>
-                  <p className="text-xs text-gray-400 dark:text-neutral-400 mt-0.5">Track active benefits, disbursement and verification stages</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-2 text-gray-400 dark:text-neutral-500 group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors">
-                <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2 py-0.5 rounded-full">{appliedSchemes.length}</span>
-                <svg className="w-5 h-5 transform group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </div>
-            </button>
 
             {/* Chat History */}
             <button
               onClick={() => setActiveModal("history")}
-              className="w-full flex items-center justify-between p-5 hover:bg-gray-50 dark:hover:bg-neutral-850/40 transition-colors text-left group cursor-pointer"
+              className="flex items-start justify-between p-5 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl hover:border-orange-500/40 dark:hover:border-orange-500/30 hover:shadow-lg transition-all duration-300 text-left group cursor-pointer"
             >
-              <div className="flex items-center space-x-4">
-                <div className="bg-orange-50 dark:bg-orange-500/10 p-2.5 rounded-xl text-orange-600 dark:text-orange-500">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <div className="flex items-start space-x-4">
+                <div className="bg-orange-50 dark:bg-orange-500/10 p-3 rounded-2xl text-orange-600 dark:text-orange-500 shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                   </svg>
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-gray-800 dark:text-neutral-200">Chat History</h4>
-                  <p className="text-xs text-gray-400 dark:text-neutral-400 mt-0.5">Review previous AmraSathi AI queries & assistant responses</p>
+                  <h4 className="text-base font-extrabold text-gray-800 dark:text-neutral-200">Chat History</h4>
+                  <p className="text-xs text-gray-400 dark:text-neutral-450 mt-1">Review sessions with AmraSathi AI assistant</p>
                 </div>
               </div>
-              <div className="flex items-center space-x-2 text-gray-400 dark:text-neutral-500 group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors">
-                <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2 py-0.5 rounded-full">{chatHistory.length}</span>
-                <svg className="w-5 h-5 transform group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </div>
+              <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2.5 py-1 rounded-full shrink-0">{chatHistory.length}</span>
             </button>
+
+            {/* My Reviews */}
+            <button
+              onClick={() => setActiveModal("myReviews")}
+              className="flex items-start justify-between p-5 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl hover:border-orange-500/40 dark:hover:border-orange-500/30 hover:shadow-lg transition-all duration-300 text-left group cursor-pointer"
+            >
+              <div className="flex items-start space-x-4">
+                <div className="bg-orange-50 dark:bg-orange-500/10 p-3 rounded-2xl text-orange-600 dark:text-orange-500 shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 className="text-base font-extrabold text-gray-800 dark:text-neutral-200">My Reviews</h4>
+                  <p className="text-xs text-gray-400 dark:text-neutral-450 mt-1">28 shared contributions & ratings</p>
+                </div>
+              </div>
+              <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2.5 py-1 rounded-full shrink-0">28</span>
+            </button>
+
           </div>
         </div>
+
+        {/* Business Administration / Connection Area */}
+        {!loggedInUser.business ? (
+          /* Connect your Business Card */
+          <div className="bg-gradient-to-br from-white via-white to-orange-50/20 dark:from-neutral-900 dark:via-neutral-900 dark:to-orange-950/10 border border-gray-200 dark:border-neutral-800 hover:border-orange-500/20 dark:hover:border-orange-500/25 rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden transition-all duration-300 transform hover:-translate-y-1">
+            {/* Glow background accent */}
+            <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/5 rounded-full blur-2xl pointer-events-none"></div>
+            
+            <div className="flex items-center space-x-3 mb-4">
+              <span className="text-xs font-black text-orange-650 dark:text-orange-500 uppercase tracking-widest bg-orange-50 dark:bg-orange-500/10 px-3 py-1 rounded-full">
+                Business Partner
+              </span>
+            </div>
+
+            <h3 className="text-2xl font-black text-gray-900 dark:text-white leading-tight">
+              Connect your Business
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-neutral-400 mt-2 leading-relaxed">
+              Register your organization, heritage foundation, NGO, local business, or civic agency with AmraSetu. Publish official updates, events, and list services directly to citizens while tracking audience reach.
+            </p>
+
+            <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:space-x-4 space-y-3 sm:space-y-0">
+              <Link
+                to="/profile/connect"
+                className="inline-flex items-center justify-center px-6 py-3.5 bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-sm rounded-xl transition shadow-md shadow-orange-600/15 cursor-pointer text-center space-x-2"
+              >
+                <span>Connect a Business Now</span>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                </svg>
+              </Link>
+              <div className="text-xs text-gray-400 dark:text-neutral-500 flex items-center space-x-1.5 px-1">
+                <span>⚡ Setup in 4 easy steps</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Business is Connected View: Organizational Access & Track Business */
+          <div className="space-y-6 animate-fadeIn">
+            
+            {/* Primary Track your Business Widget */}
+            <div
+              onClick={() => navigate("/profile/business")}
+              className="bg-gradient-to-r from-orange-600 to-amber-500 text-white border-0 rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group"
+            >
+              <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
+              
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="space-y-2 text-left">
+                  <span className="text-[10px] font-black uppercase tracking-widest bg-white/20 text-white px-2.5 py-1 rounded-full inline-block">
+                    Connected: {loggedInUser.business.name}
+                  </span>
+                  <h3 className="text-2xl font-black tracking-tight leading-none mt-1">
+                    Track your Business
+                  </h3>
+                  <p className="text-sm text-orange-50/80 leading-relaxed max-w-lg">
+                    Check organic reach, dashboard views, review profiles, active events metrics and update local organization parameters.
+                  </p>
+                </div>
+                <div className="bg-white/10 group-hover:bg-white/20 p-4 rounded-2xl text-white shrink-0 transition-colors self-start sm:self-auto flex items-center justify-center">
+                  <svg className="w-8 h-8 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            {/* Organizational Access control panel */}
+            <div className="space-y-3">
+              <span className="text-xs font-black text-gray-400 dark:text-neutral-500 uppercase tracking-widest px-1">
+                Organizational Access
+              </span>
+
+              <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl overflow-hidden shadow-md divide-y divide-gray-100 dark:divide-neutral-800/80">
+                
+                {/* Create Event */}
+                <button
+                  onClick={() => alert(`Creating event module is active for ${loggedInUser.business.name}. Select a name, date, and banners on the management dashboard.`)}
+                  className="w-full flex items-center justify-between p-5 hover:bg-gray-50 dark:hover:bg-neutral-850/40 transition-colors text-left group cursor-pointer border-0"
+                >
+                  <div className="flex items-center space-x-4">
+                    <div className="bg-orange-50 dark:bg-orange-500/10 p-2.5 rounded-xl text-orange-600 dark:text-orange-500 shrink-0">
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h4 className="text-base font-bold text-gray-800 dark:text-neutral-200">Create Event</h4>
+                      <p className="text-xs text-gray-400 dark:text-neutral-400 mt-0.5">Publish new cultural walks, exhibitions, or heritage registrations</p>
+                    </div>
+                  </div>
+                  <svg className="w-5 h-5 text-gray-400 dark:text-neutral-500 group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors transform group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+
+                {/* Add Service */}
+                <button
+                  onClick={() => alert(`Adding service panel for ${loggedInUser.business.name}. List listings, offerings, catalog parameters, and hours.`)}
+                  className="w-full flex items-center justify-between p-5 hover:bg-gray-50 dark:hover:bg-neutral-850/40 transition-colors text-left group cursor-pointer border-0"
+                >
+                  <div className="flex items-center space-x-4">
+                    <div className="bg-orange-50 dark:bg-orange-500/10 p-2.5 rounded-xl text-orange-600 dark:text-orange-500 shrink-0">
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h4 className="text-base font-bold text-gray-800 dark:text-neutral-200">Add Service</h4>
+                      <p className="text-xs text-gray-400 dark:text-neutral-400 mt-0.5">Register administrative or business items on citizen listings directory</p>
+                    </div>
+                  </div>
+                  <svg className="w-5 h-5 text-gray-400 dark:text-neutral-500 group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors transform group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+
+                {/* View Performance */}
+                <button
+                  onClick={() => navigate("/profile/business")}
+                  className="w-full flex items-center justify-between p-5 hover:bg-gray-50 dark:hover:bg-neutral-850/40 transition-colors text-left group cursor-pointer border-0"
+                >
+                  <div className="flex items-center space-x-4">
+                    <div className="bg-orange-50 dark:bg-orange-500/10 p-2.5 rounded-xl text-orange-600 dark:text-orange-500 shrink-0">
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h4 className="text-base font-bold text-gray-800 dark:text-neutral-200">View Performance</h4>
+                      <p className="text-xs text-gray-400 dark:text-neutral-400 mt-0.5">Check detailed stats, graphs, click metrics, and reach logs</p>
+                    </div>
+                  </div>
+                  <svg className="w-5 h-5 text-gray-400 dark:text-neutral-500 group-hover:text-orange-500 group-hover:text-orange-400 transition-colors transform group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+
+              </div>
+            </div>
+
+          </div>
+        )}
+
 
         {/* Preferences Section */}
         <div className="space-y-3">
@@ -674,6 +883,121 @@ function Profile({
                 className="px-5 py-2.5 bg-orange-650 hover:bg-orange-700 text-white font-extrabold rounded-xl shadow-md cursor-pointer text-sm"
               >
                 Close Support
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Saved Places Modal */}
+      {activeModal === "savedPlaces" && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl">
+            {/* Header */}
+            <div className="p-6 border-b border-gray-100 dark:border-neutral-800 flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="bg-orange-50 dark:bg-orange-500/10 p-2 rounded-lg text-orange-600 dark:text-orange-500">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-black text-gray-900 dark:text-white">Saved Places</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-250 p-1 bg-gray-100 dark:bg-neutral-800 rounded-full cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            {/* Body */}
+            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+              {savedPlaces.map((place) => (
+                <div key={place.id} className="p-4 bg-gray-50/50 dark:bg-neutral-950/40 border border-gray-150/45 dark:border-neutral-850/50 rounded-2xl flex justify-between items-start">
+                  <div className="space-y-1 text-left">
+                    <h5 className="font-extrabold text-gray-800 dark:text-neutral-200 text-sm sm:text-base leading-snug">
+                      {place.name}
+                    </h5>
+                    <span className="text-[10px] bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-500 font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                      {place.category}
+                    </span>
+                    <p className="text-xs text-gray-400 dark:text-neutral-500 mt-1">{place.address}</p>
+                  </div>
+                  <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded-xl shrink-0">
+                    ⭐ {place.rating}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {/* Footer */}
+            <div className="p-5 border-t border-gray-100 dark:border-neutral-800 bg-gray-50/30 dark:bg-neutral-950/20 flex justify-end">
+              <button
+                onClick={() => setActiveModal(null)}
+                className="px-5 py-2.5 bg-orange-650 hover:bg-orange-700 text-white font-extrabold rounded-xl shadow-md cursor-pointer text-sm"
+              >
+                Close Places
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. My Reviews Modal */}
+      {activeModal === "myReviews" && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl">
+            {/* Header */}
+            <div className="p-6 border-b border-gray-100 dark:border-neutral-800 flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="bg-orange-50 dark:bg-orange-500/10 p-2 rounded-lg text-orange-600 dark:text-orange-500">
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-black text-gray-900 dark:text-white">My Shared Reviews</h3>
+              </div>
+              <button
+                onClick={() => setActiveModal(null)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-250 p-1 bg-gray-100 dark:bg-neutral-800 rounded-full cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            {/* Body */}
+            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+              {myReviews.map((review) => (
+                <div key={review.id} className="p-4 bg-gray-50/50 dark:bg-neutral-950/40 border border-gray-150/45 dark:border-neutral-850/50 rounded-2xl space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h5 className="font-extrabold text-gray-805 dark:text-neutral-200 text-sm">
+                      {review.place}
+                    </h5>
+                    <span className="text-xs text-gray-405 dark:text-neutral-500 font-semibold">{review.date}</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    {Array.from({ length: review.rating }).map((_, i) => (
+                      <span key={i} className="text-sm">⭐</span>
+                    ))}
+                  </div>
+                  <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 pt-1 leading-relaxed border-t border-dashed border-gray-200/50 dark:border-neutral-850/50">
+                    "{review.comment}"
+                  </p>
+                </div>
+              ))}
+              <p className="text-xs text-center text-gray-400 dark:text-neutral-500 italic mt-4 pt-2">
+                Showing 4 of 28 shared citizen reviews
+              </p>
+            </div>
+            {/* Footer */}
+            <div className="p-5 border-t border-gray-100 dark:border-neutral-800 bg-gray-50/30 dark:bg-neutral-950/20 flex justify-end">
+              <button
+                onClick={() => setActiveModal(null)}
+                className="px-5 py-2.5 bg-orange-650 hover:bg-orange-700 text-white font-extrabold rounded-xl shadow-md cursor-pointer text-sm"
+              >
+                Close Reviews
               </button>
             </div>
           </div>

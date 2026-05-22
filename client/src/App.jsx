@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import ChatbotSection from "./components/ChatbotSection";
 import Footer from "./components/Footer";
@@ -13,6 +13,8 @@ import Dashboard from "./pages/Dashboard";
 import SchemesPage from "./pages/SchemesPage";
 import SavedPage from "./pages/SavedPage";
 import Profile from "./pages/Profile";
+import ConnectBusiness from "./pages/ConnectBusiness";
+import BusinessTracking from "./pages/BusinessTracking";
 
 // Context
 import { useApp } from "./context/AppContext";
@@ -853,21 +855,34 @@ schemeType
             path="/profile"
             element={
               <Profile
-                loggedInUser={
-                  loggedInUser
-                }
-                handleLogout={
-                  handleLogout
-                }
-                savedSchemeIds={
-                  savedSchemeIds
-                }
-                selectedLanguage={
-                  selectedLanguage
-                }
-                setSelectedLanguage={
-                  setSelectedLanguage
-                }
+                loggedInUser={loggedInUser}
+                setLoggedInUser={setLoggedInUser}
+                handleLogout={handleLogout}
+                savedSchemeIds={savedSchemeIds}
+                selectedLanguage={selectedLanguage}
+                setSelectedLanguage={setSelectedLanguage}
+              />
+            }
+          />
+
+          {/* CONNECT BUSINESS STEP BY STEP FORM */}
+          <Route
+            path="/profile/connect"
+            element={
+              <ConnectBusiness
+                loggedInUser={loggedInUser}
+                setLoggedInUser={setLoggedInUser}
+              />
+            }
+          />
+
+          {/* BUSINESS TRACKING PAGE */}
+          <Route
+            path="/profile/business"
+            element={
+              <BusinessTracking
+                loggedInUser={loggedInUser}
+                setLoggedInUser={setLoggedInUser}
               />
             }
           />
