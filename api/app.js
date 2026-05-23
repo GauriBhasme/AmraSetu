@@ -11,7 +11,7 @@ const app = express();
 
 const clientOrigin = process.env.CLIENT_ORIGIN 
   ? process.env.CLIENT_ORIGIN.replace(/\/$/, "") 
-  : "http://localhost:5173";
+  : "https://amra-setu-j4no.vercel.app";
 
   //test connection to DB
 app.get("/health", (_req, res) => {
@@ -26,6 +26,7 @@ app.use(
   cors({
     origin: [
       "http://localhost:5173",
+      "https://amra-setu-j4no.vercel.app",
       clientOrigin,
     ],
     credentials: true,
