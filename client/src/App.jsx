@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import ChatbotSection from "./components/ChatbotSection";
 import Footer from "./components/Footer";
@@ -44,6 +44,18 @@ function App() {
 
   const [loggedInUser, setLoggedInUser] =
     useState(null);
+
+  const [loginPrompt, setLoginPrompt] = useState({
+    isOpen: false,
+    message: "",
+  });
+
+  const triggerLoginPrompt = (message) => {
+    setLoginPrompt({
+      isOpen: true,
+      message,
+    });
+  };
 
   const [savedSchemeIds, setSavedSchemeIds] =
     useState([]);
@@ -173,6 +185,8 @@ function App() {
 
       const parsedUser =
         JSON.parse(savedUser);
+      parsedUser.name = parsedUser.full_name || parsedUser.name || "";
+      parsedUser.isGuest = parsedUser.role === 'guest' || parsedUser.is_anonymous || parsedUser.isGuest || false;
 
       setLoggedInUser(
         parsedUser
@@ -180,7 +194,7 @@ function App() {
     }
 
     if (savedBookmarks) {
-
+      //SAVE array of Bookmarks
       setSavedSchemeIds(
         JSON.parse(savedBookmarks)
       );
@@ -191,10 +205,14 @@ function App() {
   // =========================
   // BOOKMARK
   // =========================
-
+  //SAVE <-> UNSAVE
   const toggleBookmark = (
     schemeId
   ) => {
+    if (!loggedInUser || loggedInUser.isGuest) {
+      triggerLoginPrompt("Guest citizens cannot save schemes. Log in or register to bookmark welfare benefits.");
+      return;
+    }
 
     let updated;
 
@@ -219,16 +237,14 @@ function App() {
     }
 
     setSavedSchemeIds(updated);
-
+    //add if saved
     localStorage.setItem(
       "amrasetu_bookmarks",
       JSON.stringify(updated)
     );
   };
 
-  // =========================
-  // FILTERED SCHEMES
-  // =========================
+  // ========================= FILTERED SCHEMES =========================
 
   const filteredSchemes =
     useMemo(() => {
@@ -488,10 +504,14 @@ schemeType
         return;
       }
 
-      localStorage.setItem("amrasetu_token", data.session.access_token);
-      localStorage.setItem("amrasetu_user", JSON.stringify(data.profile));
+      const profile = data.profile;
+      profile.name = profile.full_name || profile.name || "";
+      profile.isGuest = profile.role === 'guest' || profile.is_anonymous || profile.isGuest || false;
 
-      setLoggedInUser(data.profile);
+      localStorage.setItem("amrasetu_token", data.session.access_token);
+      localStorage.setItem("amrasetu_user", JSON.stringify(profile));
+
+      setLoggedInUser(profile);
       navigate("/");
     } catch (err) {
       console.error("Registration error:", err);
@@ -522,10 +542,14 @@ schemeType
         return;
       }
 
-      localStorage.setItem("amrasetu_token", data.session.access_token);
-      localStorage.setItem("amrasetu_user", JSON.stringify(data.profile));
+      const profile = data.profile;
+      profile.name = profile.full_name || profile.name || "";
+      profile.isGuest = profile.role === 'guest' || profile.is_anonymous || profile.isGuest || false;
 
-      setLoggedInUser(data.profile);
+      localStorage.setItem("amrasetu_token", data.session.access_token);
+      localStorage.setItem("amrasetu_user", JSON.stringify(profile));
+
+      setLoggedInUser(profile);
       navigate("/");
     } catch (err) {
       console.error("Login error:", err);
@@ -545,9 +569,13 @@ schemeType
       });
       const data = await response.json();
       if (response.ok) {
+        const profile = data.profile;
+        profile.name = profile.full_name || profile.name || "";
+        profile.isGuest = profile.role === 'guest' || profile.is_anonymous || profile.isGuest || true;
+
         localStorage.setItem("amrasetu_token", data.session.access_token);
-        localStorage.setItem("amrasetu_user", JSON.stringify(data.profile));
-        setLoggedInUser(data.profile);
+        localStorage.setItem("amrasetu_user", JSON.stringify(profile));
+        setLoggedInUser(profile);
         navigate("/");
       }
     } catch (err) {
@@ -686,6 +714,9 @@ schemeType
                 setSelectedCategory={
                   setSelectedCategory
                 }
+                triggerLoginPrompt={
+                  triggerLoginPrompt
+                }
               />
             }
           />
@@ -757,6 +788,7 @@ schemeType
             path="/saved"
             element={
               <SavedPage
+                loggedInUser={loggedInUser}
                 savedSchemesList={
                   savedSchemesList
                 }
@@ -896,6 +928,41 @@ schemeType
 
       {showNavAndFooter && (
         <Footer />
+      )}
+
+      {loginPrompt.isOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/65 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl p-6 space-y-6">
+            <div className="text-center space-y-4">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 dark:bg-neutral-850">
+                <svg className="h-8 w-8 text-orange-600 dark:text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v3m0-3h3m-3 0H9m12-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <h3 className="text-2xl font-black text-gray-900 dark:text-white">Sign In Required</h3>
+              <p className="text-sm text-gray-500 dark:text-neutral-400">
+                {loginPrompt.message || "This feature requires a verified citizen account. Would you like to log in now?"}
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={() => {
+                  setLoginPrompt({ isOpen: false, message: "" });
+                  navigate("/login");
+                }}
+                className="flex-1 rounded-xl bg-orange-600 py-3 text-center font-extrabold text-white shadow-md transition hover:bg-orange-700 cursor-pointer border-0"
+              >
+                Go to Login
+              </button>
+              <button
+                onClick={() => setLoginPrompt({ isOpen: false, message: "" })}
+                className="flex-1 rounded-xl bg-gray-100 py-3 text-center font-bold text-gray-700 transition hover:bg-gray-200 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-750 cursor-pointer border-0"
+              >
+                Browse as Guest
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

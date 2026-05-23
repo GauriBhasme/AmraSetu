@@ -91,7 +91,7 @@ function Navbar({
               AmraSathi AI
             </Link>
 
-            {loggedInUser && (
+            {loggedInUser && !loggedInUser.isGuest && (
               <>
                 <Link
                   to="/dashboard"
@@ -295,30 +295,32 @@ function Navbar({
 
             {loggedInUser && (
               <>
-                <Link
-                  to="/dashboard"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
-                >
-                  Dashboard
-                </Link>
-
-                <Link
-                  to="/saved"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
-                >
-                  Saved Schemes ({savedSchemeIds.length})
-                </Link>
-
                 {!loggedInUser.isGuest && (
-                  <Link
-                    to="/profile"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
-                  >
-                    My Profile
-                  </Link>
+                  <>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
+                    >
+                      Dashboard
+                    </Link>
+
+                    <Link
+                      to="/saved"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
+                    >
+                      Saved Schemes ({savedSchemeIds.length})
+                    </Link>
+
+                    <Link
+                      to="/profile"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="text-gray-700 dark:text-neutral-200 hover:text-orange-600 dark:hover:text-orange-400 font-semibold py-2"
+                    >
+                      My Profile
+                    </Link>
+                  </>
                 )}
 
                 <button

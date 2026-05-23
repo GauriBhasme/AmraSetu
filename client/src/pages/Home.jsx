@@ -17,6 +17,7 @@ function Home({
   setSearchQuery,
   selectedCategory,
   setSelectedCategory,
+  triggerLoginPrompt,
 }) {
   // Portal Local State
   const [activeExploreCategory, setActiveExploreCategory] = useState(null); // null | "hospitals" | "food" | "events" | "govt" | "businesses"
@@ -50,6 +51,12 @@ function Home({
   });
 
   const onToggleSave = (schemeId) => {
+    if (!loggedInUser || loggedInUser.isGuest) {
+      if (triggerLoginPrompt) {
+        triggerLoginPrompt("Guest citizens cannot save schemes. Log in or register to bookmark welfare benefits.");
+      }
+      return;
+    }
     setSavedSchemeIds((prev) => {
       const updated = prev.includes(schemeId)
         ? prev.filter((id) => id !== schemeId)
@@ -94,8 +101,10 @@ function Home({
     }
 
     const token = localStorage.getItem("amrasetu_token");
-    if (!token) {
-      alert("Please log in to submit a review.");
+    if (!token || (loggedInUser && loggedInUser.isGuest)) {
+      if (triggerLoginPrompt) {
+        triggerLoginPrompt("Guest citizens cannot submit reviews. Log in or register to share your feedback.");
+      }
       return;
     }
 
@@ -1207,7 +1216,7 @@ function Home({
                   </div>
 
                   {/* Review Submission Form */}
-                  {loggedInUser ? (
+                  {loggedInUser && !loggedInUser.isGuest ? (
                     <form onSubmit={handleReviewSubmit} className="space-y-2 bg-gray-50/50 dark:bg-neutral-950/30 p-3 rounded-2xl border border-gray-100 dark:border-neutral-800">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-extrabold text-gray-600 dark:text-neutral-400">Share your experience:</span>
@@ -1252,6 +1261,12 @@ function Home({
                         </button>
                       </div>
                     </form>
+                  ) : loggedInUser && loggedInUser.isGuest ? (
+                    <div className="bg-orange-50/20 dark:bg-orange-500/5 p-3 rounded-2xl border border-orange-500/10 text-center">
+                      <p className="text-[11px] text-gray-600 dark:text-neutral-400 font-bold">
+                        Guest accounts cannot submit reviews. Please log in first.
+                      </p>
+                    </div>
                   ) : (
                     <div className="bg-orange-50/20 dark:bg-orange-500/5 p-3 rounded-2xl border border-orange-500/10 text-center">
                       <p className="text-[11px] text-gray-600 dark:text-neutral-400 font-bold">

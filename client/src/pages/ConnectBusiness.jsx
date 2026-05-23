@@ -7,6 +7,38 @@ function ConnectBusiness({ loggedInUser, setLoggedInUser }) {
   const { theme } = useApp();
   const [step, setStep] = useState(1);
 
+  if (!loggedInUser || loggedInUser.isGuest) {
+    return (
+      <section className="bg-neutral-950 text-white min-h-screen py-16 flex items-center justify-center transition-colors duration-300">
+        <div className="max-w-md w-full bg-neutral-900 border border-neutral-800 rounded-3xl p-8 shadow-2xl text-center">
+          <div className="bg-orange-50/10 p-4 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6 text-orange-500">
+            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v3m0-3h3m-3 0H9m12-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-black text-white mb-2">Access Denied</h2>
+          <p className="text-sm text-neutral-400 mb-6 leading-relaxed">
+            Guest accounts are not allowed to connect businesses. Please sign up or log in to register an organization.
+          </p>
+          <div className="space-y-3">
+            <button
+              onClick={() => navigate("/login")}
+              className="block w-full bg-orange-500 hover:bg-orange-600 text-black font-extrabold py-3 rounded-xl transition duration-200 shadow-md cursor-pointer text-center border-0"
+            >
+              Sign In
+            </button>
+            <button
+              onClick={() => navigate("/")}
+              className="block w-full bg-neutral-800 hover:bg-neutral-750 text-neutral-250 font-bold py-3 rounded-xl transition duration-200 cursor-pointer text-center border-0"
+            >
+              Browse as Guest
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   // Form State
   const [formData, setFormData] = useState({
     orgName: "",
