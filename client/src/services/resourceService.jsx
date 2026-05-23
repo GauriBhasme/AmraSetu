@@ -1,9 +1,5 @@
 const API_URL = import.meta.env.VITE_API_URL || "/api";
-
-// =========================
 // FETCH FUNCTIONS
-// =========================
-
 export const fetchOffices = async () => {
   try {
     const response = await fetch(`${API_URL}/offices`);
