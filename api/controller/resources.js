@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "../config/supabase.js";
+import { moderateReview } from "../services/reviewModerationService.js";
 
 const allowedResources = {
   complaints: {
@@ -164,7 +165,7 @@ const allowedResources = {
   reviews: {
     tableName: "feedback",
     select: "*,users(full_name,email)",
-    create: ["rating", "comment", "is_anonymous", "feedback_type", "tags"],
+    create: ["rating", "comment", "is_anonymous", "feedback_type", "tags", "visitType", "serviceRating", "reviewText", "visitDate", "photos"],
     update: ["rating", "comment", "is_anonymous", "feedback_type", "tags"],
     ownedBy: "user_id",
     publicRead: true,
@@ -227,7 +228,22 @@ export const listResources = async (req, res) => {
     return res.status(400).json({ message: error.message });
   }
 
-  return res.status(200).json({ data });
+  let resultData = data;
+  if (req.params.resource === "reviews") {
+    const isAdmin = req.user?.role === "admin";
+    resultData = data.filter((rev) => {
+      let status = "approved";
+      try {
+        if (rev.comment && rev.comment.startsWith("{") && rev.comment.endsWith("}")) {
+          const parsed = JSON.parse(rev.comment);
+          status = parsed.moderation?.status || "approved";
+        }
+      } catch (e) {}
+      return status === "approved" || isAdmin || (req.user && rev.user_id === req.user.id);
+    });
+  }
+
+  return res.status(200).json({ data: resultData });
 };
 
 export const getResource = async (req, res) => {
@@ -265,6 +281,31 @@ export const createResource = async (req, res) => {
   // Custom defaults for reviews (feedback table)
   if (req.params.resource === "reviews") {
     payload.feedback_type = payload.feedback_type || "service_quality";
+
+    const bizTag = payload.tags?.find((t) => t.startsWith("business_id:"));
+    const businessId = bizTag ? bizTag.split(":")[1] : null;
+    const reviewText = payload.reviewText || payload.comment || "";
+
+    // Call moderation service
+    const moderation = await moderateReview(reviewText, req.user.id, businessId);
+
+    // Structure and serialize review comment
+    payload.comment = JSON.stringify({
+      visitType: payload.visitType || "General",
+      serviceRating: Number(payload.serviceRating || payload.rating || 5),
+      reviewText: reviewText,
+      visitDate: payload.visitDate || new Date().toISOString().split("T")[0],
+      photos: payload.photos || [],
+      moderation: {
+        riskScore: moderation.riskScore,
+        status: moderation.status,
+        details: moderation.details,
+      },
+    });
+
+    payload.rating = Number(payload.rating || payload.serviceRating || 5);
+    payload.tags = payload.tags || [];
+    payload.tags.push(`status:${moderation.status}`);
   }
 
   const tableName = config.tableName || req.params.resource;

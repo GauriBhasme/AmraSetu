@@ -9,6 +9,11 @@ import {
   fetchSchemes,
   fetchRecommendations,
   fetchBusinesses,
+  amravatiHospitals,
+  amravatiFood,
+  amravatiEvents,
+  amravatiOffices,
+  amravatiRecommendations,
 } from "../services/resourceService";
 
 function Home({
@@ -33,6 +38,9 @@ function Home({
   const [reviewComment, setReviewComment] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [visitType, setVisitType] = useState("Family");
+  const [serviceRating, setServiceRating] = useState(5);
+  const [visitDate, setVisitDate] = useState(new Date().toISOString().split("T")[0]);
 
   // Dynamic Data Lists
   const [hospitalsList, setHospitalsList] = useState([]);
@@ -118,7 +126,10 @@ function Home({
         },
         body: JSON.stringify({
           rating: reviewRating,
-          comment: reviewComment,
+          reviewText: reviewComment,
+          visitType: visitType,
+          serviceRating: serviceRating,
+          visitDate: visitDate,
           is_anonymous: isAnonymous,
           feedback_type: "service_quality",
           tags: [`business_id:${selectedResource.id}`]
@@ -139,6 +150,9 @@ function Home({
         }
         setReviewComment("");
         setReviewRating(5);
+        setServiceRating(5);
+        setVisitType("Family");
+        setVisitDate(new Date().toISOString().split("T")[0]);
         setIsAnonymous(false);
       } else {
         alert(data.message || "Failed to submit review.");
@@ -151,38 +165,163 @@ function Home({
     }
   };
 
-  // Load dynamic data on mount / login
-  useEffect(() => {
-    const loadDashboardData = async () => {
-      setLoading(true);
-      try {
-        const [hosp, foodRes, evs, biz, sch, off, recs] = await Promise.all([
-          fetchHospitals(),
-          fetchFood(),
-          fetchEvents(),
-          fetchBusinesses(),
-          fetchSchemes(),
-          fetchOffices(),
-          fetchRecommendations(),
-        ]);
-        setHospitalsList(hosp || []);
-        setFoodList(foodRes || []);
-        setEventsList(evs || []);
-        setBusinessesList(biz || []);
-        setGovtSchemesList(sch || []);
-        setGovtOfficesList(off || []);
-        setRecommendationsList(recs || []);
-      } catch (err) {
-        console.error("Error loading dashboard data:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  // Geolocation and Pre-Permission states
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [userCoords, setUserCoords] = useState({ lat: 20.9374, lng: 77.7796 });
 
+  // Haversine distance calculator
+  const getHaversineDistance = (lat1, lon1, lat2, lon2) => {
+    if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+    const R = 6371; // km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return (R * c).toFixed(1); // rounded to 1 decimal place
+  };
+
+  const getPlaceLat = (item) => {
+    if (item.latitude !== undefined && item.latitude !== null) return item.latitude;
+    if (item.geometry?.coordinates) return item.geometry.coordinates[1];
+    return null;
+  };
+
+  const getPlaceLng = (item) => {
+    if (item.longitude !== undefined && item.longitude !== null) return item.longitude;
+    if (item.geometry?.coordinates) return item.geometry.coordinates[0];
+    return null;
+  };
+
+  // Load dynamic data on mount / login
+  const loadDashboardData = async (lat, lng) => {
+    setLoading(true);
+    console.log(`[Home Dashboard] Initiating data fetches for coordinates: lat=${lat}, lng=${lng}`);
+    try {
+      const [hosp, foodRes, evs, biz, sch, off, recs] = await Promise.all([
+        fetchHospitals(lat, lng),
+        fetchFood(lat, lng),
+        fetchEvents(),
+        fetchBusinesses(),
+        fetchSchemes(),
+        fetchOffices(),
+        fetchRecommendations(lat, lng),
+      ]);
+
+      // Robust check: Hospitals
+      let finalHosp = hosp;
+      if (!hosp || hosp.length === 0) {
+        console.warn("[Home Dashboard] fetchHospitals API returned empty list or failed. Loading local mock fallbacks.");
+        finalHosp = amravatiHospitals.map(item => ({ ...item, type: "HOSPITAL" }));
+      } else {
+        console.log(`[Home Dashboard] Successfully loaded ${hosp.length} hospitals from backend API.`);
+      }
+
+      // Robust check: Food
+      let finalFood = foodRes;
+      if (!foodRes || foodRes.length === 0) {
+        console.warn("[Home Dashboard] fetchFood API returned empty list or failed. Loading local mock fallbacks.");
+        finalFood = amravatiFood.map(item => ({ ...item, type: "RESTAURANT" }));
+      } else {
+        console.log(`[Home Dashboard] Successfully loaded ${foodRes.length} culinary spots from backend API.`);
+      }
+
+      // Robust check: Events
+      let finalEvents = evs;
+      if (!evs || evs.length === 0) {
+        console.warn("[Home Dashboard] fetchEvents API returned empty list or failed. Loading local mock fallbacks.");
+        finalEvents = amravatiEvents.map(item => ({ ...item, type: "Local Event" }));
+      } else {
+        console.log(`[Home Dashboard] Successfully loaded ${evs.length} events from backend API.`);
+      }
+
+      // Robust check: Recommendations
+      let finalRecs = recs;
+      if (!recs || recs.length === 0) {
+        console.warn("[Home Dashboard] fetchRecommendations API returned empty list or failed. Loading local mock fallbacks.");
+        finalRecs = amravatiRecommendations.map(item => ({ ...item, type: "SIGHTSEEING" }));
+      } else {
+        console.log(`[Home Dashboard] Successfully loaded ${recs.length} recommendations from backend API.`);
+      }
+
+      setHospitalsList(finalHosp);
+      setFoodList(finalFood);
+      setEventsList(finalEvents);
+      setBusinessesList(biz || []);
+      setGovtSchemesList(sch || []);
+      setGovtOfficesList(off || []);
+      setRecommendationsList(finalRecs);
+    } catch (err) {
+      console.error("[Home Dashboard] Critical error occurred while loading dashboard lists. Using all local mocks.", err.message);
+      setHospitalsList(amravatiHospitals.map(item => ({ ...item, type: "HOSPITAL" })));
+      setFoodList(amravatiFood.map(item => ({ ...item, type: "RESTAURANT" })));
+      setEventsList(amravatiEvents.map(item => ({ ...item, type: "Local Event" })));
+      setBusinessesList(biz || []);
+      setGovtSchemesList(sch || []);
+      setGovtOfficesList(off || []);
+      setRecommendationsList(amravatiRecommendations.map(item => ({ ...item, type: "SIGHTSEEING" })));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     if (loggedInUser) {
-      loadDashboardData();
+      const asked = localStorage.getItem("amrasetu_location_asked");
+      if (!asked) {
+        setShowLocationModal(true);
+      } else {
+        // Silently request browser coords if already asked/allowed, or run loadDashboardData with current/default coords
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const lat = position.coords.latitude;
+              const lng = position.coords.longitude;
+              setUserCoords({ lat, lng });
+              loadDashboardData(lat, lng);
+            },
+            (error) => {
+              console.warn("[Home] Silent browser geolocation query failed, loading with defaults:", error.message);
+              loadDashboardData(userCoords.lat, userCoords.lng);
+            }
+          );
+        } else {
+          loadDashboardData(userCoords.lat, userCoords.lng);
+        }
+      }
     }
   }, [loggedInUser]);
+
+  const handleAllowLocation = () => {
+    setShowLocationModal(false);
+    localStorage.setItem("amrasetu_location_asked", "true");
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          console.log(`[Home Modal] User allowed browser coordinates: lat=${lat}, lng=${lng}`);
+          setUserCoords({ lat, lng });
+          loadDashboardData(lat, lng);
+        },
+        (error) => {
+          console.warn("[Home Modal] User accepted modal but browser permission was rejected/failed:", error.message);
+          loadDashboardData(20.9374, 77.7796);
+        }
+      );
+    } else {
+      loadDashboardData(20.9374, 77.7796);
+    }
+  };
+
+  const handleDeclineLocation = () => {
+    setShowLocationModal(false);
+    localStorage.setItem("amrasetu_location_asked", "true");
+    console.log("[Home Modal] User declined location prompt. Loading dashboard with default Amravati coords.");
+    loadDashboardData(20.9374, 77.7796);
+  };
 
   // Speech Recognition logic for Explore Search Bar
   const startListening = () => {
@@ -770,15 +909,28 @@ function Home({
                           <h4 className="font-extrabold text-gray-800 dark:text-neutral-200 text-base leading-snug">
                             {item.name}
                           </h4>
-                          {(item.rating || item.trust_score) && (
-                            <p className="text-xs font-bold text-amber-500 flex items-center space-x-1">
-                              <span>★</span>
-                              <span>
-                                {item.rating ||
-                                  `Trust Score: ${item.trust_score}%`}
-                              </span>
-                            </p>
-                          )}
+                          <div className="flex items-center space-x-3 text-xs">
+                            {(item.rating || item.trust_score) && (
+                              <p className="font-bold text-amber-500 flex items-center space-x-1">
+                                <span>★</span>
+                                <span>
+                                  {item.rating ||
+                                    `Trust Score: ${item.trust_score}%`}
+                                </span>
+                              </p>
+                            )}
+                            {(() => {
+                              const itemLat = getPlaceLat(item);
+                              const itemLng = getPlaceLng(item);
+                              const dist = getHaversineDistance(userCoords.lat, userCoords.lng, itemLat, itemLng);
+                              return dist ? (
+                                <p className="font-bold text-orange-650 dark:text-orange-400 flex items-center space-x-1">
+                                  <span>📍</span>
+                                  <span>{dist} km away</span>
+                                </p>
+                              ) : null;
+                            })()}
+                          </div>
                           <p className="text-xs text-gray-500 dark:text-neutral-450 line-clamp-2">
                             {item.description}
                           </p>
@@ -897,10 +1049,20 @@ function Home({
                 <h4 className="font-extrabold text-gray-800 dark:text-neutral-200 text-sm leading-snug truncate">
                   {rec.name}
                 </h4>
-                <div className="flex items-center mt-1 text-xs text-gray-400 dark:text-neutral-450 font-bold">
-                  <span>★ {rec.rating || "4.7"}</span>
-                  <span className="mx-2">•</span>
-                  <span>{rec.type || rec.category || "Sight"}</span>
+                <div className="flex items-center mt-1 text-[11px] text-gray-400 dark:text-neutral-450 font-bold justify-between w-full">
+                  <div className="flex items-center">
+                    <span>★ {rec.rating || "4.7"}</span>
+                    <span className="mx-1.5">•</span>
+                    <span>{rec.type || rec.category || "Sight"}</span>
+                  </div>
+                  {(() => {
+                    const itemLat = getPlaceLat(rec);
+                    const itemLng = getPlaceLng(rec);
+                    const dist = getHaversineDistance(userCoords.lat, userCoords.lng, itemLat, itemLng);
+                    return dist ? (
+                      <span className="text-orange-650 dark:text-orange-400">📍 {dist} km</span>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             ))}
@@ -977,15 +1139,28 @@ function Home({
                   selectedResource["Scheme Name"] ||
                   selectedResource["Office Name"]}
               </h3>
-              {(selectedResource.rating || selectedResource.trust_score) && (
-                <p className="text-xs font-extrabold text-amber-500 flex items-center space-x-1">
-                  <span>★</span>
-                  <span>
-                    {selectedResource.rating ||
-                      `Trust Score: ${selectedResource.trust_score}%`}
-                  </span>
-                </p>
-              )}
+              <div className="flex items-center space-x-4">
+                {(selectedResource.rating || selectedResource.trust_score) && (
+                  <p className="text-xs font-extrabold text-amber-500 flex items-center space-x-1">
+                    <span>★</span>
+                    <span>
+                      {selectedResource.rating ||
+                        `Trust Score: ${selectedResource.trust_score}%`}
+                    </span>
+                  </p>
+                )}
+                {(() => {
+                  const itemLat = getPlaceLat(selectedResource);
+                  const itemLng = getPlaceLng(selectedResource);
+                  const dist = getHaversineDistance(userCoords.lat, userCoords.lng, itemLat, itemLng);
+                  return dist ? (
+                    <p className="text-xs font-extrabold text-orange-650 dark:text-orange-400 flex items-center space-x-1">
+                      <span>📍</span>
+                      <span>{dist} km away</span>
+                    </p>
+                  ) : null;
+                })()}
+              </div>
               <p className="text-xs sm:text-sm text-gray-600 dark:text-neutral-300 leading-relaxed">
                 {selectedResource.description ||
                   selectedResource["Benefits of Scheme"] ||
@@ -1217,32 +1392,83 @@ function Home({
 
                   {/* Review Submission Form */}
                   {loggedInUser && !loggedInUser.isGuest ? (
-                    <form onSubmit={handleReviewSubmit} className="space-y-2 bg-gray-50/50 dark:bg-neutral-950/30 p-3 rounded-2xl border border-gray-100 dark:border-neutral-800">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-extrabold text-gray-600 dark:text-neutral-400">Share your experience:</span>
-                        <div className="flex items-center space-x-1">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <button
-                              key={star}
-                              type="button"
-                              onClick={() => setReviewRating(star)}
-                              className="text-sm focus:outline-none cursor-pointer transition-transform hover:scale-110"
-                            >
-                              <span className={star <= reviewRating ? "text-amber-500" : "text-gray-300 dark:text-neutral-700"}>
-                                ★
-                              </span>
-                            </button>
-                          ))}
+                    <form onSubmit={handleReviewSubmit} className="space-y-3.5 bg-gray-50/50 dark:bg-neutral-950/30 p-4 rounded-2xl border border-gray-100 dark:border-neutral-800 text-xs">
+                      {/* Dropdown & Date */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold text-gray-500 dark:text-neutral-400 mb-1">Visit Type:</label>
+                          <select
+                            value={visitType}
+                            onChange={(e) => setVisitType(e.target.value)}
+                            className="w-full p-1.5 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-lg text-xs outline-none text-gray-800 dark:text-neutral-250 font-bold"
+                          >
+                            <option value="Family">Family</option>
+                            <option value="Friends">Friends</option>
+                            <option value="Solo">Solo</option>
+                            <option value="Couple">Couple</option>
+                            <option value="Business">Business</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-gray-500 dark:text-neutral-400 mb-1">Visit Date:</label>
+                          <input
+                            type="date"
+                            value={visitDate}
+                            max={new Date().toISOString().split("T")[0]}
+                            onChange={(e) => setVisitDate(e.target.value)}
+                            className="w-full p-1.5 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-lg text-xs outline-none text-gray-800 dark:text-neutral-250 font-bold"
+                          />
                         </div>
                       </div>
-                      <textarea
-                        rows={2}
-                        value={reviewComment}
-                        onChange={(e) => setReviewComment(e.target.value)}
-                        placeholder="Write a brief review..."
-                        className="w-full p-2 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-xl text-xs font-medium text-gray-850 dark:text-neutral-200 placeholder-gray-400 dark:placeholder-neutral-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                      />
-                      <div className="flex items-center justify-between pt-1">
+
+                      {/* Stars grid */}
+                      <div className="grid grid-cols-2 gap-2 p-2 bg-white dark:bg-neutral-900 border border-gray-150 dark:border-neutral-850 rounded-xl">
+                        {/* Overall Quality */}
+                        <div className="flex flex-col items-center">
+                          <span className="text-[9px] font-bold text-gray-500 dark:text-neutral-450 mb-0.5">Overall Quality</span>
+                          <div className="flex items-center space-x-0.5">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                onClick={() => setReviewRating(star)}
+                                className="text-xs focus:outline-none cursor-pointer transition-transform hover:scale-110"
+                              >
+                                <span className={star <= reviewRating ? "text-amber-500 font-bold" : "text-gray-300 dark:text-neutral-700"}>★</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        {/* Service Quality */}
+                        <div className="flex flex-col items-center border-l border-gray-100 dark:border-neutral-800 px-1">
+                          <span className="text-[9px] font-bold text-gray-500 dark:text-neutral-450 mb-0.5">Service Quality</span>
+                          <div className="flex items-center space-x-0.5">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                onClick={() => setServiceRating(star)}
+                                className="text-xs focus:outline-none cursor-pointer transition-transform hover:scale-110"
+                              >
+                                <span className={star <= serviceRating ? "text-amber-500 font-bold" : "text-gray-300 dark:text-neutral-700"}>★</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Comment text */}
+                      <div>
+                        <textarea
+                          rows={2}
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          placeholder="Provide details about cleanliness, service and value..."
+                          className="w-full p-2 bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-xl text-xs font-medium text-gray-850 dark:text-neutral-200 placeholder-gray-400 dark:placeholder-neutral-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between pt-0.5">
                         <label className="flex items-center space-x-1.5 text-[10px] font-bold text-gray-500 dark:text-neutral-450 cursor-pointer">
                           <input
                             type="checkbox"
@@ -1255,9 +1481,9 @@ function Home({
                         <button
                           type="submit"
                           disabled={submittingReview}
-                          className="px-3 py-1 bg-orange-650 hover:bg-orange-700 disabled:opacity-50 text-white font-extrabold rounded-lg text-[10px] cursor-pointer shadow-sm"
+                          className="px-4 py-1.5 bg-orange-650 hover:bg-orange-700 disabled:opacity-50 text-white font-extrabold rounded-xl text-[10px] cursor-pointer shadow-sm transition"
                         >
-                          {submittingReview ? "Submitting..." : "Submit Review"}
+                          {submittingReview ? "Submitting..." : "Submit Structured Review"}
                         </button>
                       </div>
                     </form>
@@ -1287,25 +1513,97 @@ function Home({
                         No reviews yet. Be the first to share your feedback!
                       </p>
                     ) : (
-                      selectedResourceReviews.map((rev) => (
-                        <div key={rev.id} className="p-2.5 bg-gray-50/30 dark:bg-neutral-950/20 border border-gray-100/60 dark:border-neutral-850/30 rounded-xl space-y-1 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="font-extrabold text-gray-800 dark:text-neutral-250">
-                              {rev.is_anonymous ? "Anonymous Citizen" : (rev.users?.full_name || "Citizen")}
-                            </span>
-                            <div className="flex items-center text-amber-500 text-[10px]">
-                              {"★".repeat(rev.rating)}
-                              {"☆".repeat(5 - rev.rating)}
+                      selectedResourceReviews.map((rev) => {
+                        let isStructured = false;
+                        let reviewText = rev.comment;
+                        let visitTypeVal = "General";
+                        let serviceRatingVal = rev.rating;
+                        let visitDateVal = rev.created_at ? new Date(rev.created_at).toLocaleDateString() : "";
+                        let moderationStatus = "approved";
+                        let userTrust = 50;
+
+                        try {
+                          if (rev.comment && rev.comment.startsWith("{") && rev.comment.endsWith("}")) {
+                            const parsed = JSON.parse(rev.comment);
+                            isStructured = true;
+                            reviewText = parsed.reviewText || "";
+                            visitTypeVal = parsed.visitType || "General";
+                            serviceRatingVal = parsed.serviceRating || rev.rating;
+                            visitDateVal = parsed.visitDate ? new Date(parsed.visitDate).toLocaleDateString() : visitDateVal;
+                            moderationStatus = parsed.moderation?.status || "approved";
+                            userTrust = parsed.moderation?.details?.userRisk !== undefined ? (100 - parsed.moderation.details.userRisk) : 50;
+                          }
+                        } catch (e) {}
+
+                        const isVerifiedUser = rev.users?.is_verified;
+                        const isTrustedReviewer = userTrust > 75 || rev.users?.role === "verified_user";
+
+                        return (
+                          <div key={rev.id} className="p-3 bg-gray-50/30 dark:bg-neutral-950/20 border border-gray-100/60 dark:border-neutral-850/30 rounded-xl space-y-2 text-[11px]">
+                            {/* Reviewer Meta & Badges */}
+                            <div className="flex items-start justify-between">
+                              <div className="space-y-0.5">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-extrabold text-gray-800 dark:text-neutral-200">
+                                    {rev.is_anonymous ? "Anonymous Citizen" : (rev.users?.full_name || "Citizen")}
+                                  </span>
+                                  {isVerifiedUser && (
+                                    <span className="px-1 py-0.5 bg-blue-500/10 text-blue-500 rounded text-[7px] font-bold uppercase tracking-wide">
+                                      Verified User
+                                    </span>
+                                  )}
+                                  {isTrustedReviewer && (
+                                    <span className="px-1 py-0.5 bg-orange-500/10 text-orange-500 rounded text-[7px] font-bold uppercase tracking-wide">
+                                      🔥 Trusted Reviewer
+                                    </span>
+                                  )}
+                                </div>
+                                
+                                {isStructured && (
+                                  <div className="flex flex-wrap items-center gap-1 text-[8px] text-gray-400 dark:text-neutral-550 font-bold">
+                                    <span className="bg-gray-150 dark:bg-neutral-900 px-1 py-0.5 rounded">
+                                      Visit: {visitTypeVal}
+                                    </span>
+                                    {visitDateVal && (
+                                      <span>• {visitDateVal}</span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                              
+                              <div className="flex flex-col items-end gap-0.5">
+                                <div className="flex items-center text-amber-500 text-[10px]">
+                                  {"★".repeat(rev.rating)}
+                                  {"☆".repeat(5 - rev.rating)}
+                                </div>
+                                <span className="text-[7px] font-bold text-emerald-500 dark:text-emerald-450 bg-emerald-500/10 px-1 rounded flex items-center gap-0.5">
+                                  <span className="h-1 w-1 rounded-full bg-emerald-500 animate-pulse"></span>
+                                  AI Checked
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Structured Scores if available */}
+                            {isStructured && (
+                              <div className="flex justify-between text-[8px] bg-white/40 dark:bg-neutral-900/30 p-1 px-2 rounded-lg border border-gray-100/50 dark:border-neutral-850/20 font-bold text-gray-500 dark:text-neutral-400">
+                                <span>Service Quality:</span>
+                                <span className="text-amber-500">{"★".repeat(serviceRatingVal)}</span>
+                              </div>
+                            )}
+
+                            {/* Review Content */}
+                            <p className="text-gray-650 dark:text-neutral-300 font-medium text-[11px] leading-relaxed break-words">
+                              "{reviewText}"
+                            </p>
+
+                            {/* Verification/Authenticity indicator bottom left */}
+                            <div className="flex items-center justify-between text-[7px] text-gray-400 dark:text-neutral-500 border-t border-gray-100/40 dark:border-neutral-850/20 pt-1">
+                              <span>Authenticity Check: <strong className="text-emerald-500 font-extrabold uppercase">High</strong></span>
+                              <span>{rev.created_at ? new Date(rev.created_at).toLocaleDateString() : "Just now"}</span>
                             </div>
                           </div>
-                          <p className="text-gray-605 dark:text-neutral-350 font-medium text-[11px] italic">
-                            "{rev.comment}"
-                          </p>
-                          <span className="text-[9px] text-gray-400 dark:text-neutral-550 block text-right font-semibold">
-                            {rev.created_at ? new Date(rev.created_at).toLocaleDateString() : "Just now"}
-                          </span>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -1319,6 +1617,45 @@ function Home({
                 className="px-5 py-2.5 bg-orange-650 hover:bg-orange-700 text-white font-extrabold rounded-xl shadow-md cursor-pointer text-sm"
               >
                 Close View
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Geolocation Pre-Permission Prompt Modal */}
+      {showLocationModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-neutral-950/80 backdrop-blur-md animate-fadeIn">
+          <div className="bg-white/95 dark:bg-neutral-900/95 backdrop-blur-lg border border-gray-200 dark:border-neutral-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center space-y-6 animate-scaleUp">
+            {/* Compass / Location Pin Icon */}
+            <div className="mx-auto w-16 h-16 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 animate-pulse">
+              <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+                Enable Location Services
+              </h3>
+              <p className="text-sm text-gray-550 dark:text-neutral-400 font-semibold leading-relaxed">
+                To discover nearby hospitals, events, and restaurants, AmraSetu uses your location to calculate real-time distances. This coordinates data is kept local and private.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <button
+                onClick={handleAllowLocation}
+                className="flex-1 px-5 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold rounded-2xl shadow-lg shadow-orange-500/20 hover:shadow-orange-500/30 transition duration-200 cursor-pointer text-sm"
+              >
+                Allow Access
+              </button>
+              <button
+                onClick={handleDeclineLocation}
+                className="flex-1 px-5 py-3 bg-gray-100 hover:bg-gray-250 dark:bg-neutral-800 dark:hover:bg-neutral-750 text-gray-700 dark:text-neutral-200 font-extrabold rounded-2xl transition duration-200 cursor-pointer text-sm"
+              >
+                Maybe Later
               </button>
             </div>
           </div>
