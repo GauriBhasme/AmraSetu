@@ -29,6 +29,9 @@ async (req, res) => {
          message,
          language,
          userId,
+         lat,
+         lng,
+         history,
       } = req.body;
 
       // ---------------------------------
@@ -54,6 +57,8 @@ async (req, res) => {
             intent,
             entities,
             userMessage: message,
+            lat,
+            lng,
          });
 
       // ---------------------------------
@@ -86,7 +91,8 @@ async (req, res) => {
       const reply =
          await generateAIResponse({
             context,
-            language
+            language,
+            history: history || [],
          });
 
       // ---------------------------------
