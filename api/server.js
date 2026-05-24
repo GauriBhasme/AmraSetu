@@ -1,9 +1,9 @@
 import app from './app.js'
 
-// const port = process.env.PORT || 5000;
+const port = process.env.PORT || 5000;
 
-// app.listen(port, () => {
-//   console.log(`Server listening on port ${port}`);
-//   console.log(`Visit: http://localhost:${port}`);
-// });
+app.listen(port, () => {
+  console.log(`Server listening on port ${port}`);
+  console.log(`Visit: http://localhost:${port}`);
+});
 export default app;

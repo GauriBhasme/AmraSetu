@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "../config/supabase.js";
-import { places as geoPlaces } from "./geoservice.js";
+import { places as geoPlaces, geocode } from "./geoservice.js";
 
 /**
  * Universal Search Service using Supabase & Geoapify
@@ -8,9 +8,11 @@ export const searchData = async ({
   intent,
   entities,
   userMessage,
+  lat = 20.9374,
+  lng = 77.7796,
 }) => {
   try {
-    console.log(`[searchData] Searching for message: "${userMessage}" with intent: "${intent}"`);
+    console.log(`[searchData] Searching for message: "${userMessage}" with intent: "${intent}" at coordinates: ${lat}, ${lng}`);
 
     // -----------------------------------
     // FOOD / RESTAURANTS (Geoapify + Supabase)
@@ -20,7 +22,7 @@ export const searchData = async ({
       
       // 1. Query Geoapify
       try {
-        const geoRes = await geoPlaces(20.9374, 77.7796, "catering.restaurant,catering.cafe");
+        const geoRes = await geoPlaces(lat, lng, "catering.restaurant,catering.cafe");
         const features = geoRes?.data?.features || [];
         results = features.map((f, i) => {
           const prop = f.properties;
@@ -78,7 +80,7 @@ export const searchData = async ({
 
       // 1. Query Geoapify
       try {
-        const geoRes = await geoPlaces(20.9374, 77.7796, "healthcare.hospital");
+        const geoRes = await geoPlaces(lat, lng, "healthcare.hospital");
         const features = geoRes?.data?.features || [];
         results = features.map((f, i) => {
           const prop = f.properties;
@@ -281,7 +283,44 @@ export const searchData = async ({
       timings: row["Working Hours"] || "N/A"
     }));
 
-    return [...mappedBiz, ...mappedEvents, ...mappedSchemes, ...mappedOffices];
+    // Geoapify Geocoding for places / general spaces in user query
+    let mappedGeoPlaces = [];
+    const queryLower = userMessage.toLowerCase();
+    const isLocationQuery = 
+      queryLower.includes("where is") || 
+      queryLower.includes("locate") || 
+      queryLower.includes("find") || 
+      queryLower.includes("directions") || 
+      queryLower.includes("reach") || 
+      queryLower.includes("distance") ||
+      entities.location;
+
+    if (isLocationQuery) {
+      try {
+        const queryText = entities.location || userMessage.replace(/(where is|locate|find|directions to|how to reach|distance to|distance from)/gi, "").trim();
+        if (queryText.length > 2) {
+          console.log(`[searchData] Querying Geoapify geocode search for: "${queryText}"`);
+          const geoRes = await geocode(queryText);
+          const results = geoRes?.data?.results || [];
+          mappedGeoPlaces = results.slice(0, 3).map(item => ({
+            id: item.place_id || `geo-${item.lon}-${item.lat}`,
+            name: item.name || item.formatted?.split(",")[0] || queryText,
+            category: "Location/Space",
+            description: `Location details: ${item.formatted || "N/A"}. Result Type: ${item.result_type || "N/A"}. State: ${item.state || "N/A"}, Country: ${item.country || "N/A"}.`,
+            rating: null,
+            trustScore: 100,
+            verified: true,
+            address: item.formatted,
+            contact: "N/A",
+            timings: "N/A"
+          }));
+        }
+      } catch (err) {
+        console.error("Geoapify general geocode search error:", err.message);
+      }
+    }
+
+    return [...mappedGeoPlaces, ...mappedBiz, ...mappedEvents, ...mappedSchemes, ...mappedOffices];
   } catch (error) {
     console.error("SEARCH SERVICE ERROR:", error);
     return [];
