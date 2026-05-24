@@ -88,7 +88,7 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
       setLoadingActivity(true);
       try {
         const token = localStorage.getItem("amrasetu_token");
-        const API_URL = import.meta.env.VITE_API_URL;
+        const API_URL = import.meta.env.VITE_API_URL || "/api";
         
         // Fetch events for this business
         const eventsRes = await fetch(`${API_URL}/events?business_id=${business.id}`);
@@ -196,7 +196,7 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
     }
 
     const token = localStorage.getItem("amrasetu_token");
-    const API_URL = import.meta.env.VITE_API_URL;
+    const API_URL = import.meta.env.VITE_API_URL || "/api";
 
     try {
       const response = await fetch(`${API_URL}/events`, {
@@ -288,7 +288,7 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
     const formattedTimings = `${timingsForm.weekdays} | ${timingsForm.weekends}`;
     
     const token = localStorage.getItem("amrasetu_token");
-    const API_URL = import.meta.env.VITE_API_URL;
+    const API_URL = import.meta.env.VITE_API_URL || "/api";
 
     try {
       const response = await fetch(`${API_URL}/businesses/${business.id}`, {
@@ -322,7 +322,7 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
     e.preventDefault();
     
     const token = localStorage.getItem("amrasetu_token");
-    const API_URL = import.meta.env.VITE_API_URL;
+    const API_URL = import.meta.env.VITE_API_URL || "/api";
 
     try {
       const response = await fetch(`${API_URL}/businesses/${business.id}`, {
