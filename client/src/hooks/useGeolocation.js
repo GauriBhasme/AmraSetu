@@ -31,26 +31,39 @@ export const useGeolocation = () => {
         setLoading(false);
       },
       (err) => {
-        let errorMessage = "Unable to retrieve location";
+        let errorMessage = "Unable to retrieve location.";
 
         switch (err.code) {
-          case err.PERMISSION_DENIED:
+          case 1:
             errorMessage =
               "Location permission denied. Please enable location access in your browser settings.";
             break;
-          case err.POSITION_UNAVAILABLE:
+          case 2:
             errorMessage =
-              "Location information is unavailable. Please check your device settings.";
+              "Location information is unavailable. Please check your device or browser settings.";
             break;
-          case err.TIMEOUT:
+          case 3:
             errorMessage =
               "Location request timed out. Please try again later.";
             break;
           default:
-            errorMessage = err.message || "An unknown error occurred";
+            errorMessage = err.message || "An unknown error occurred while retrieving location.";
         }
 
-        setError(errorMessage);
+        if (err.code === 1 && navigator.permissions) {
+          navigator.permissions.query({ name: "geolocation" }).then((permission) => {
+            if (permission.state === "denied") {
+              setError(
+                "Location permission is denied for this site. Open browser settings and allow location access."
+              );
+            } else {
+              setError(errorMessage);
+            }
+          });
+        } else {
+          setError(errorMessage);
+        }
+
         setLoading(false);
       },
       {
@@ -61,9 +74,18 @@ export const useGeolocation = () => {
     );
   }, []);
 
-  // Auto-request location on mount (if in browser context)
+  // Auto-request location on mount when secure or running locally
   useEffect(() => {
-    if (typeof window !== "undefined" && window.location.protocol === "https:") {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const isSecureContext =
+      window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+
+    if (isSecureContext) {
       requestLocation();
     }
   }, [requestLocation]);
