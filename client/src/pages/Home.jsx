@@ -126,7 +126,7 @@ function Home({
         },
         body: JSON.stringify({
           rating: reviewRating,
-          reviewText: reviewComment,
+          comment: reviewComment,
           visitType: visitType,
           serviceRating: serviceRating,
           visitDate: visitDate,

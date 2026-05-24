@@ -165,7 +165,7 @@ const allowedResources = {
   reviews: {
     tableName: "feedback",
     select: "*,users(full_name,email)",
-    create: ["rating", "comment", "is_anonymous", "feedback_type", "tags", "visitType", "serviceRating", "reviewText", "visitDate", "photos"],
+    create: ["rating", "comment", "is_anonymous", "feedback_type", "tags", "visitType", "serviceRating", "visitDate", "photos"],
     update: ["rating", "comment", "is_anonymous", "feedback_type", "tags"],
     ownedBy: "user_id",
     publicRead: true,
@@ -284,7 +284,7 @@ export const createResource = async (req, res) => {
 
     const bizTag = payload.tags?.find((t) => t.startsWith("business_id:"));
     const businessId = bizTag ? bizTag.split(":")[1] : null;
-    const reviewText = payload.reviewText || payload.comment || "";
+    const reviewText = payload.comment || "";
 
     // Call moderation service
     const moderation = await moderateReview(reviewText, req.user.id, businessId);
