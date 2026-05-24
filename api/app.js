@@ -24,11 +24,13 @@ app.get("/", (_req, res) => {
 
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "https://amra-setu-j4no.vercel.app",
-      clientOrigin,
-    ],
+    origin: (origin, callback) => {
+      if (!origin || /^http:\/\/localhost:\d+$/.test(origin) || origin === "https://amra-setu-j4no.vercel.app" || origin === clientOrigin) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     credentials: true,
   })
 );
@@ -43,7 +45,7 @@ app.use(
 app.use("/api/auth", authRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/offices", officesRoutes);
-app.use("/api", resourceRouter);
 app.use("/api/geo", geoRoutes);
+app.use("/api", resourceRouter);
 
 export default app;

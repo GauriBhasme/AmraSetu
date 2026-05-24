@@ -1,5 +1,4 @@
-import * as geo
-from "../services/geoService.js";
+import * as geo from "../services/geoservice.js";
 
 export const search=
 async(req,res)=>{
