@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, Circle } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from "react-leaflet";
+import { useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -32,6 +33,17 @@ const officeIcon = new L.Icon({
   popupAnchor: [0, -32],
 });
 
+// Helper component to programmatically pan/zoom React Leaflet maps
+function ChangeView({ center, zoom }) {
+  const map = useMap();
+  useEffect(() => {
+    if (center && center[0] && center[1]) {
+      map.setView(center, zoom);
+    }
+  }, [center, zoom, map]);
+  return null;
+}
+
 /**
  * MapView Component - Display offices on an interactive map
  */
@@ -46,6 +58,7 @@ export const MapView = ({
   radiusKm = 50,
   className = "",
 }) => {
+  const navigate = useNavigate();
   const [mapCenter, setMapCenter] = useState([20.5937, 78.9629]); // Center of India
 
   const isValidCoordinate = (value) => {
@@ -77,6 +90,9 @@ export const MapView = ({
   return (
     <div className={`relative w-full h-full rounded-2xl overflow-hidden ${className}`}>
       <MapContainer center={displayCenter} zoom={zoom} className="w-full h-full">
+        {/* Helper component for pan/zoom */}
+        <ChangeView center={displayCenter} zoom={zoom} />
+
         {/* Map Tile Layer */}
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -124,13 +140,15 @@ export const MapView = ({
           >
             <Popup>
               <div className="w-56 space-y-2">
-                <div className="font-semibold text-slate-900">{office.name}</div>
-                <div className="text-sm text-slate-600">
-                  {office.address || "Address not available"}
+                <div className="font-semibold text-slate-900">
+                  {office.name || office["Office Name"] || "Unnamed Office"}
                 </div>
-                {office.contact_phone && (
+                <div className="text-sm text-slate-600">
+                  {office.address || office["Address"] || "Address not available"}
+                </div>
+                {(office.contact_phone || office["Contact Number"]) && (
                   <div className="text-sm text-slate-600">
-                    <span className="font-medium">Phone:</span> {office.contact_phone}
+                    <span className="font-medium">Phone:</span> {office.contact_phone || office["Contact Number"]}
                   </div>
                 )}
                 {office.distance && (
@@ -144,7 +162,10 @@ export const MapView = ({
                   </div>
                 )}
                 <button
-                  onClick={() => onOfficeSelect?.(office)}
+                  onClick={() => {
+                    const officeName = office["Office Name"] || office.name || "";
+                    navigate(`/offices?search=${encodeURIComponent(officeName)}&highlight=${office.id}`);
+                  }}
                   className="mt-3 w-full rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700 transition"
                 >
                   View Details
