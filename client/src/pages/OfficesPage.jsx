@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import OfficeCard from "../components/OfficeCard";
 import { useGeolocation } from "../hooks/useGeolocation";
 import { sortOfficesByDistance, filterOfficesByRadius } from "../utils/distance";
@@ -32,7 +32,20 @@ export default function OfficesPage() {
   const [offices, setOffices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
+  const [highlightOfficeId, setHighlightOfficeId] = useState(null);
+
+  useEffect(() => {
+    const searchVal = searchParams.get("search");
+    const highlightVal = searchParams.get("highlight");
+    if (searchVal) {
+      setSearchQuery(searchVal);
+    }
+    if (highlightVal) {
+      setHighlightOfficeId(highlightVal);
+    }
+  }, [searchParams]);
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [showNearMe, setShowNearMe] = useState(false);
   const [nearbyRadius, setNearbyRadius] = useState(25); // 25km default
@@ -112,6 +125,7 @@ export default function OfficesPage() {
     setSearchQuery("");
     setDepartmentFilter("All");
     setShowNearMe(false);
+    setHighlightOfficeId(null);
   };
 
   const handleToggleNearMe = () => {
@@ -124,7 +138,7 @@ export default function OfficesPage() {
   return (
     <section className="min-h-screen bg-slate-50 dark:bg-neutral-950 text-slate-900 dark:text-white">
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="sticky top-4 z-30 rounded-[32px] border border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/95 transition-all duration-300">
+        <div className="relative z-30 rounded-[32px] border border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-xl dark:border-neutral-800 dark:bg-neutral-950/95 transition-all duration-300">
           <div className="p-6 md:p-8">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex items-center gap-3 min-w-0">
@@ -286,6 +300,7 @@ export default function OfficesPage() {
                   key={office.id || office["Office Name"] || index}
                   office={office}
                   userLocation={showNearMe ? userLocation : null}
+                  highlighted={highlightOfficeId && String(office.id) === String(highlightOfficeId)}
                 />
               ))}
             </>

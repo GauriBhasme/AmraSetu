@@ -47,9 +47,9 @@ export default function MapPage() {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter((office) => {
         const searchableText = `
-          ${office.name || ""}
-          ${office.address || ""}
-          ${office.city || ""}
+          ${office.name || office["Office Name"] || ""}
+          ${office.address || office["Address"] || ""}
+          ${office.city || office["City"] || ""}
         `.toLowerCase();
         return searchableText.includes(query);
       });
@@ -70,18 +70,18 @@ export default function MapPage() {
 
       // Apply custom sorting
       if (sortBy === "name") {
-        filtered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        filtered.sort((a, b) => (a.name || a["Office Name"] || "").localeCompare(b.name || b["Office Name"] || ""));
       } else if (sortBy === "department") {
         filtered.sort((a, b) => {
-          const deptA = a.department_id || "";
-          const deptB = b.department_id || "";
+          const deptA = a.department_id || a["Department Name"] || a["Department"] || "";
+          const deptB = b.department_id || b["Department Name"] || b["Department"] || "";
           return deptA.localeCompare(deptB);
         });
       }
       // else sortBy === "distance" (already sorted above)
     } else {
       // No user location, sort by name
-      filtered.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      filtered.sort((a, b) => (a.name || a["Office Name"] || "").localeCompare(b.name || b["Office Name"] || ""));
     }
 
     setFilteredOffices(filtered);
@@ -244,8 +244,12 @@ export default function MapPage() {
           {selectedOffice ? (
             <div className="p-4 space-y-4">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{selectedOffice.name}</h2>
-                <p className="text-sm text-slate-600 dark:text-neutral-400 mt-1">{selectedOffice.address}</p>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  {selectedOffice.name || selectedOffice["Office Name"] || "Unnamed Office"}
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-neutral-400 mt-1">
+                  {selectedOffice.address || selectedOffice["Address"] || "Address not available"}
+                </p>
               </div>
 
               {userLocation && selectedOffice.distance !== undefined && (
@@ -259,42 +263,56 @@ export default function MapPage() {
                 </div>
               )}
 
-              <div className="space-y-3">
-                {selectedOffice.contact_phone && (
+              <div className="space-y-3 text-sm">
+                {(selectedOffice.contact_phone || selectedOffice["Contact Number"]) && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-neutral-400">Phone</p>
-                    <a href={`tel:${selectedOffice.contact_phone}`} className="text-sm font-medium text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
-                      {selectedOffice.contact_phone}
-                    </a>
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-neutral-400">Contact Number</p>
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white leading-relaxed">
+                      {selectedOffice.contact_phone || selectedOffice["Contact Number"]}
+                    </p>
                   </div>
                 )}
 
-                {selectedOffice.contact_email && (
+                {(selectedOffice["Working Hours"] || selectedOffice.timings) && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-neutral-400">Email</p>
-                    <a href={`mailto:${selectedOffice.contact_email}`} className="text-sm font-medium text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
-                      {selectedOffice.contact_email}
-                    </a>
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-neutral-400">Working Hours</p>
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white leading-relaxed">
+                      {selectedOffice["Working Hours"] || selectedOffice.timings}
+                    </p>
                   </div>
                 )}
 
-                {selectedOffice.city && (
+                {selectedOffice["Services Provided"] && (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-neutral-400">City</p>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">{selectedOffice.city}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-neutral-400">Services Provided</p>
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white leading-relaxed line-clamp-4" title={selectedOffice["Services Provided"]}>
+                      {selectedOffice["Services Provided"]}
+                    </p>
                   </div>
                 )}
               </div>
 
               <button
                 onClick={() => {
-                  if (userLocation && selectedOffice.latitude && selectedOffice.longitude) {
+                  const officeName = selectedOffice["Office Name"] || selectedOffice.name || "";
+                  navigate(`/offices?search=${encodeURIComponent(officeName)}&highlight=${selectedOffice.id}`);
+                }}
+                className="w-full rounded-lg border border-slate-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 py-3 text-sm font-semibold text-slate-755 dark:text-neutral-200 hover:border-orange-500 hover:text-orange-600 transition"
+              >
+                View in Government Directory
+              </button>
+
+              <button
+                onClick={() => {
+                  const latVal = selectedOffice.latitude;
+                  const lngVal = selectedOffice.longitude;
+                  if (userLocation && latVal && lngVal) {
                     openGoogleMapsDirections(
                       userLocation.latitude,
                       userLocation.longitude,
-                      selectedOffice.latitude,
-                      selectedOffice.longitude,
-                      selectedOffice.name
+                      latVal,
+                      lngVal,
+                      selectedOffice.name || selectedOffice["Office Name"]
                     );
                   }
                 }}
