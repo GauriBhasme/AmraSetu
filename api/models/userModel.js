@@ -2,7 +2,7 @@ import supabase from '../config/supabase.js'
 
 export const getUserById = async (userId) => {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('users')
     .select('*')
     .eq('id', userId)
     .single()
@@ -14,7 +14,7 @@ export const getUserById = async (userId) => {
 
 export const updateUserProfile = async (userId, updates) => {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('users')
     .update(updates)
     .eq('id', userId)
     .select()

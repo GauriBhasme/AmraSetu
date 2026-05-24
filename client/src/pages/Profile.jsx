@@ -40,13 +40,36 @@ function Profile({
     { id: 12, name: "Amravati Central Museum", category: "Culture & Education", address: "Camp Area, Amravati", rating: "4.1/5" },
   ];
 
-  // Mock Reviews (28 contributions shared -> let's list some key ones)
-  const myReviews = [
-    { id: 1, place: "Ambadevi Temple", rating: 5, date: "May 18, 2026", comment: "Highly spiritual environment. The temple complex is extremely clean and well-managed during festivals." },
-    { id: 2, place: "Chhatri Talao", rating: 4, date: "May 10, 2026", comment: "Beautiful sunset point. The boating area has been renovated recently and is perfect for family weekends." },
-    { id: 3, place: "Mahanagar Palika Civic Center", rating: 4, date: "April 28, 2026", comment: "The counter staff helped me verify my domicile certificate requirements. Very polite service." },
-    { id: 4, place: "Wadali Garden", rating: 5, date: "April 15, 2026", comment: "Great collection of botanical species. Excellent place for kids to learn about nature." },
-  ];
+  // State for user reviews loaded from backend
+  const [myReviews, setMyReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  useEffect(() => {
+    if (!loggedInUser || loggedInUser.isGuest) return;
+
+    const fetchMyReviews = async () => {
+      setLoadingReviews(true);
+      const token = localStorage.getItem("amrasetu_token");
+      const API_URL = import.meta.env.VITE_API_URL || "/api";
+      try {
+        const response = await fetch(`${API_URL}/reviews?my_owned=true`, {
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        });
+        const json = await response.json();
+        if (response.ok) {
+          setMyReviews(json.data || []);
+        }
+      } catch (err) {
+        console.error("Error fetching my reviews:", err);
+      } finally {
+        setLoadingReviews(false);
+      }
+    };
+
+    fetchMyReviews();
+  }, [loggedInUser]);
 
   // Modal active states
   const [activeModal, setActiveModal] = useState(null); // "applied" | "history" | "settings" | "support" | "savedPlaces" | "myReviews"
@@ -172,16 +195,10 @@ function Profile({
 
           {/* User Avatar with Verification Badge */}
           <div className="relative group">
-            <div className="w-28 h-28 rounded-full overflow-hidden border-3 border-orange-500/80 dark:border-orange-500 shadow-lg transition-transform duration-300 group-hover:scale-105">
-              <img
-                src="/citizen_avatar.png"
-                alt="Citizen Profile Avatar"
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face";
-                }}
-              />
+            <div className="w-28 h-28 rounded-full flex items-center justify-center bg-gradient-to-tr from-orange-500 to-amber-400 text-white shadow-lg transition-transform duration-300 group-hover:scale-105 border-3 border-orange-500/80 dark:border-orange-500">
+              <svg className="w-14 h-14" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
             </div>
             {/* Verification Badge badge */}
             <div className="absolute bottom-1.5 right-1.5 bg-emerald-500 dark:bg-emerald-600 text-white p-1.5 rounded-full shadow-md border border-white dark:border-neutral-900" title="Aadhaar Verified Citizen">
@@ -310,10 +327,14 @@ function Profile({
                 </div>
                 <div>
                   <h4 className="text-base font-extrabold text-gray-800 dark:text-neutral-200">My Reviews</h4>
-                  <p className="text-xs text-gray-400 dark:text-neutral-450 mt-1">28 shared contributions & ratings</p>
+                  <p className="text-xs text-gray-400 dark:text-neutral-450 mt-1">
+                    {loadingReviews ? "Loading contributions..." : `${myReviews.length} shared contributions & ratings`}
+                  </p>
                 </div>
               </div>
-              <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2.5 py-1 rounded-full shrink-0">28</span>
+              <span className="text-xs bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-neutral-300 font-extrabold px-2.5 py-1 rounded-full shrink-0">
+                {loadingReviews ? "..." : myReviews.length}
+              </span>
             </button>
 
           </div>
@@ -969,27 +990,42 @@ function Profile({
             </div>
             {/* Body */}
             <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-              {myReviews.map((review) => (
-                <div key={review.id} className="p-4 bg-gray-50/50 dark:bg-neutral-950/40 border border-gray-150/45 dark:border-neutral-850/50 rounded-2xl space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h5 className="font-extrabold text-gray-805 dark:text-neutral-200 text-sm">
-                      {review.place}
-                    </h5>
-                    <span className="text-xs text-gray-405 dark:text-neutral-500 font-semibold">{review.date}</span>
-                  </div>
-                  <div className="flex items-center space-x-1">
-                    {Array.from({ length: review.rating }).map((_, i) => (
-                      <span key={i} className="text-sm">⭐</span>
-                    ))}
-                  </div>
-                  <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 pt-1 leading-relaxed border-t border-dashed border-gray-200/50 dark:border-neutral-850/50">
-                    "{review.comment}"
-                  </p>
+              {loadingReviews ? (
+                <div className="text-center py-8 text-xs font-bold text-gray-455 dark:text-neutral-450">
+                  <div className="inline-block animate-spin rounded-full h-6 w-6 border-2 border-orange-500 border-t-transparent mb-2"></div>
+                  <div>Loading your reviews...</div>
                 </div>
-              ))}
-              <p className="text-xs text-center text-gray-400 dark:text-neutral-500 italic mt-4 pt-2">
-                Showing 4 of 28 shared citizen reviews
-              </p>
+              ) : myReviews.length === 0 ? (
+                <p className="text-xs text-gray-400 dark:text-neutral-550 text-center py-8 font-medium italic">
+                  No reviews submitted yet.
+                </p>
+              ) : (
+                myReviews.map((review) => (
+                  <div key={review.id} className="p-4 bg-gray-50/50 dark:bg-neutral-950/40 border border-gray-150/45 dark:border-neutral-850/50 rounded-2xl space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h5 className="font-extrabold text-gray-805 dark:text-neutral-200 text-sm">
+                        {review.tags?.find(t => t.startsWith("business_name:"))?.split(":")[1] || "Local Business"}
+                      </h5>
+                      <span className="text-xs text-gray-405 dark:text-neutral-500 font-semibold">
+                        {review.created_at ? new Date(review.created_at).toLocaleDateString() : "Just now"}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-1">
+                      {Array.from({ length: review.rating }).map((_, i) => (
+                        <span key={i} className="text-sm">⭐</span>
+                      ))}
+                    </div>
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-neutral-400 pt-1 leading-relaxed border-t border-dashed border-gray-200/50 dark:border-neutral-850/50">
+                      "{review.comment}"
+                    </p>
+                  </div>
+                ))
+              )}
+              {!loadingReviews && myReviews.length > 0 && (
+                <p className="text-xs text-center text-gray-400 dark:text-neutral-500 italic mt-4 pt-2">
+                  Showing {myReviews.length} of {myReviews.length} shared citizen reviews
+                </p>
+              )}
             </div>
             {/* Footer */}
             <div className="p-5 border-t border-gray-100 dark:border-neutral-800 bg-gray-50/30 dark:bg-neutral-950/20 flex justify-end">
