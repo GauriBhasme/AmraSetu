@@ -48,4 +48,21 @@ app.use("/api/offices", officesRoutes);
 app.use("/api/geo", geoRoutes);
 app.use("/api", resourceRouter);
 
+app.use("/api", (_req, res) => {
+  res.status(404).json({
+    success: false,
+    type: "error",
+    reply: "API route not found",
+  });
+});
+
+app.use((error, _req, res, _next) => {
+  console.error("Unhandled API error:", error);
+  res.status(500).json({
+    success: false,
+    type: "error",
+    reply: "Internal Server Error",
+  });
+});
+
 export default app;

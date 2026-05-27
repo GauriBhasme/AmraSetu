@@ -1,128 +1,187 @@
 import * as geo from "../services/geoservice.js";
 
-export const search=
-async(req,res)=>{
+// SEARCH
+export const search = async (req, res) => {
+  try {
+    const data = await geo.geocode(
+      req.query.address
+    );
 
-const data=
-await geo.geocode(
-req.query.address
-);
+    res.json(data.data);
 
-res.json(
-data.data
-);
+  } catch (error) {
+    console.error(error);
 
+    res.status(500).json({
+      success: false,
+      message: "Search failed",
+    });
+  }
 };
 
-export const nearby=
-async(req,res)=>{
+// NEARBY PLACES
+export const nearby = async (req, res) => {
+  try {
+    const data = await geo.places(
+      req.query.lat,
+      req.query.lng,
+      req.query.categories
+    );
 
-const data=
-await geo.places(
+    res.json(data.data);
 
-req.query.lat,
+  } catch (error) {
+    console.error(error);
 
-req.query.lng,
-
-req.query.categories
-
-);
-
-res.json(
-data.data
-);
-
+    res.status(500).json({
+      success: false,
+      message: "Nearby places failed",
+    });
+  }
 };
 
-export const directions=
-async(req,res)=>{
+// ROUTES
+export const directions = async (req, res) => {
+  try {
+    const data = await geo.route(
+      req.query.start,
+      req.query.end
+    );
 
-const data=
-await geo.route(
+    res.json(data.data);
 
-req.query.start,
+  } catch (error) {
+    console.error(error);
 
-req.query.end
-
-);
-
-res.json(
-data.data
-);
-
+    res.status(500).json({
+      success: false,
+      message: "Directions failed",
+    });
+  }
 };
 
-export const reverse=
-async(req,res)=>{
+// REVERSE
+export const reverse = async (req, res) => {
+  try {
+    const data = await geo.reverse(
+      req.query.lat,
+      req.query.lng
+    );
 
-const data=
-await geo.reverse(
+    res.json(data.data);
 
-req.query.lat,
+  } catch (error) {
+    console.error(error);
 
-req.query.lng
-
-);
-
-res.json(
-data.data
-);
-
+    res.status(500).json({
+      success: false,
+      message: "Reverse geocode failed",
+    });
+  }
 };
 
-export const navigation =
-async (req, res) => {
-	try {
-		const { userLat, userLng, officeLat, officeLng } = req.query;
+// NAVIGATION
+export const navigation = async (
+  req,
+  res
+) => {
+  try {
+    const {
+      userLat,
+      userLng,
+      officeLat,
+      officeLng,
+    } = req.query;
 
-		if (!userLat || !userLng || !officeLat || !officeLng) {
-			return res.status(400).json({ success: false, message: "Missing required query parameters: userLat,userLng,officeLat,officeLng" });
-		}
+    if (
+      !userLat ||
+      !userLng ||
+      !officeLat ||
+      !officeLng
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Missing required parameters",
+      });
+    }
 
-		// Build waypoints in Geoapify expected order: lat,lon
-		const start = `${userLat},${userLng}`;
-		const end = `${officeLat},${officeLng}`;
+    const start = `${userLat},${userLng}`;
+    const end = `${officeLat},${officeLng}`;
 
-		const response = await geo.route(start, end);
-		const data = response?.data || response;
+    const response = await geo.route(
+      start,
+      end
+    );
 
-		const feature = data?.features && data.features[0];
-		if (!feature) {
-			return res.status(404).json({ success: false, message: "No route found" });
-		}
+    const data =
+      response?.data || response;
 
-		const rawCoords = feature.geometry?.coordinates || [];
-		const coords = [];
+    const feature =
+      data?.features?.[0];
 
-		if (feature.geometry?.type === "MultiLineString") {
-			for (const segment of rawCoords) {
-				for (const point of segment) {
-					const [lon, lat] = point;
-					coords.push([lat, lon]);
-				}
-			}
-		} else if (feature.geometry?.type === "LineString") {
-			for (const point of rawCoords) {
-				const [lon, lat] = point;
-				coords.push([lat, lon]);
-			}
-		}
+    if (!feature) {
+      return res.status(404).json({
+        success: false,
+        message: "No route found",
+      });
+    }
 
-		const distanceMeters = feature.properties?.distance ?? feature.properties?.length ?? 0;
-		const durationSeconds = feature.properties?.time ?? feature.properties?.duration ?? 0;
+    const rawCoords =
+      feature.geometry?.coordinates ||
+      [];
 
-		const result = {
-			distanceMeters,
-			distanceKm: distanceMeters ? Math.round((distanceMeters / 1000) * 100) / 100 : 0,
-			durationSeconds,
-			durationMin: durationSeconds ? Math.round(durationSeconds / 60) : 0,
-			geometry: coords,
-			summary: feature.properties?.description || feature.properties?.summary || "Driving route",
-		};
+    const coords = [];
 
-		return res.json({ success: true, data: result });
-	} catch (err) {
-		console.error("Navigation error:", err?.message || err);
-		return res.status(500).json({ success: false, message: err?.message || "Routing failed" });
-	}
+    if (
+      feature.geometry?.type ===
+      "MultiLineString"
+    ) {
+      for (const segment of rawCoords) {
+        for (const point of segment) {
+          const [lon, lat] = point;
+          coords.push([lat, lon]);
+        }
+      }
+    } else if (
+      feature.geometry?.type ===
+      "LineString"
+    ) {
+      for (const point of rawCoords) {
+        const [lon, lat] = point;
+        coords.push([lat, lon]);
+      }
+    }
+
+    const distanceMeters =
+      feature.properties?.distance || 0;
+
+    const durationSeconds =
+      feature.properties?.time || 0;
+
+    const result = {
+      distanceMeters,
+      distanceKm:
+        Math.round(
+          (distanceMeters / 1000) * 100
+        ) / 100,
+      durationSeconds,
+      durationMin:
+        Math.round(durationSeconds / 60),
+      geometry: coords,
+    };
+
+    return res.json({
+      success: true,
+      data: result,
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Navigation failed",
+    });
+  }
 };

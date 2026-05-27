@@ -1,39 +1,96 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 const DEPARTMENT_IMAGE_SETS = {
   Health: [
-    "https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1586773860418-d37222d8fce8?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1586773860418-d37222d8fce8?auto=format&fit=crop&w=1100&q=85",
+    "/office-health.svg",
   ],
-
   Agriculture: [
-    "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1464226184884-fa280b87c3a9?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1464226184884-fa280b87c3a9?auto=format&fit=crop&w=1100&q=85",
+    "/office-agriculture.svg",
   ],
-
+  Police: [
+    "https://images.unsplash.com/photo-1529421308406-2c6508191fd4?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1581092330842-358967f24b65?auto=format&fit=crop&w=1100&q=85",
+    "/office-police.svg",
+  ],
+  Transport: [
+    "https://images.unsplash.com/photo-1519003722824-194d4455a60c?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1100&q=85",
+    "/office-transport.svg",
+  ],
+  Welfare: [
+    "https://images.unsplash.com/photo-1521791055366-0d553872125f?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1100&q=85",
+    "/office-public-service.svg",
+  ],
+  "Women & Child": [
+    "https://images.unsplash.com/photo-1491438590914-bc09fcaaf77a?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1100&q=85",
+    "/office-women-child.svg",
+  ],
   Education: [
-    "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1509062522246-3755975927d7?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=1100&q=85",
+    "/office-education.svg",
   ],
-
   "Women Welfare": [
-    "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1100&q=85",
+    "/office-women-welfare.svg",
   ],
-
   "Social Welfare": [
-    "https://images.unsplash.com/photo-1523475496153-3d6cc132aa61?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1469571486040-7a9b13de3d67?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1523475496153-3d6cc132aa61?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1469571486040-7a9b13de3d67?auto=format&fit=crop&w=1100&q=85",
+    "/office-social-welfare.svg",
   ],
-
+  "Senior Citizen": [
+    "https://images.unsplash.com/photo-1581579438747-104c53d7fbc4?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=1100&q=85",
+    "/office-senior-citizen.svg",
+  ],
   Revenue: [
-    "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=600&q=80",
-    "https://images.unsplash.com/photo-1521791055366-0d553872125f?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1100&q=85",
+    "/office-revenue.svg",
   ],
-
+  Municipal: [
+    "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1100&q=85",
+    "/office-public-service.svg",
+  ],
+  Business: [
+    "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1100&q=85",
+    "/office-public-service.svg",
+  ],
+  Employment: [
+    "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=1100&q=85",
+    "/office-public-service.svg",
+  ],
   Default: [
-    "https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=600&q=80",
+    "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1100&q=85",
+    "https://images.unsplash.com/photo-1521791055366-0d553872125f?auto=format&fit=crop&w=1100&q=85",
+    "/office-public-service.svg",
   ],
+};
+
+const rotateImages = (images, seedText) => {
+  const realImages = images.filter((image) => !image.endsWith(".svg"));
+  const fallbackImages = images.filter((image) => image.endsWith(".svg"));
+  const orderedRealImages =
+    realImages.length > 0
+      ? [
+          ...realImages.slice(seedText.length % realImages.length),
+          ...realImages.slice(0, seedText.length % realImages.length),
+        ]
+      : [];
+
+  return [...orderedRealImages, ...fallbackImages];
 };
 
 const getOfficeValue = (
@@ -58,7 +115,10 @@ export default function OfficeCard({
   userLocation = null,
   highlighted = false,
   onViewDetails = () => {},
+  onOpenDetail,
 }) {
+  const onDetailAction =
+    onViewDetails || onOpenDetail || (() => {});
   const departmentLabel = getOfficeValue(
     office,
     [
@@ -101,60 +161,168 @@ export default function OfficeCard({
 
   const departmentLower =
     departmentLabel.toLowerCase();
+  const officeTypeLower =
+    officeType.toLowerCase();
 
-  const imageUrl = useMemo(() => {
-    let imageSet =
-      DEPARTMENT_IMAGE_SETS.Default;
+  const categoryImages = useMemo(() => {
+    let imageSet = DEPARTMENT_IMAGE_SETS.Default;
+    const categoryText = `${departmentLower} ${officeTypeLower} ${officeName.toLowerCase()}`;
+    const hasWomen = categoryText.includes("women");
+    const hasChild = categoryText.includes("child");
+    const hasSocial = categoryText.includes("social");
+    const hasWelfare = categoryText.includes("welfare");
+    const hasSenior =
+      categoryText.includes("senior") ||
+      categoryText.includes("elder") ||
+      categoryText.includes("old age");
 
     if (
-      departmentLower.includes("health") ||
-      departmentLower.includes("medical")
+      categoryText.includes("health") ||
+      categoryText.includes("medical") ||
+      categoryText.includes("hospital")
     ) {
-      imageSet =
-        DEPARTMENT_IMAGE_SETS.Health;
+      imageSet = DEPARTMENT_IMAGE_SETS.Health;
     } else if (
-      departmentLower.includes(
-        "agriculture"
-      ) ||
-      departmentLower.includes("farm")
+      categoryText.includes("police") ||
+      categoryText.includes("law enforcement")
     ) {
-      imageSet =
-        DEPARTMENT_IMAGE_SETS.Agriculture;
+      imageSet = DEPARTMENT_IMAGE_SETS.Police;
     } else if (
-      departmentLower.includes(
-        "education"
-      ) ||
-      departmentLower.includes("school")
+      categoryText.includes("transport") ||
+      categoryText.includes("traffic") ||
+      categoryText.includes("rto")
     ) {
-      imageSet =
-        DEPARTMENT_IMAGE_SETS.Education;
+      imageSet = DEPARTMENT_IMAGE_SETS.Transport;
+    } else if (hasWomen && hasChild) {
+      imageSet = DEPARTMENT_IMAGE_SETS["Women & Child"];
+    } else if (hasWomen) {
+      imageSet = DEPARTMENT_IMAGE_SETS["Women Welfare"];
+    } else if (hasChild) {
+      imageSet = DEPARTMENT_IMAGE_SETS["Women & Child"];
+    } else if (hasSocial) {
+      imageSet = DEPARTMENT_IMAGE_SETS["Social Welfare"];
+    } else if (hasSenior) {
+      imageSet = DEPARTMENT_IMAGE_SETS["Senior Citizen"];
+    } else if (hasWelfare) {
+      imageSet = DEPARTMENT_IMAGE_SETS.Welfare;
     } else if (
-      departmentLower.includes("women")
+      categoryText.includes("agriculture") ||
+      categoryText.includes("farm") ||
+      categoryText.includes("rural")
     ) {
-      imageSet =
-        DEPARTMENT_IMAGE_SETS[
-          "Women Welfare"
-        ];
+      imageSet = DEPARTMENT_IMAGE_SETS.Agriculture;
     } else if (
-      departmentLower.includes("social")
+      categoryText.includes("education") ||
+      categoryText.includes("school") ||
+      categoryText.includes("college")
     ) {
-      imageSet =
-        DEPARTMENT_IMAGE_SETS[
-          "Social Welfare"
-        ];
+      imageSet = DEPARTMENT_IMAGE_SETS.Education;
     } else if (
-      departmentLower.includes("revenue")
+      categoryText.includes("revenue") ||
+      categoryText.includes("collector") ||
+      categoryText.includes("administration")
     ) {
-      imageSet =
-        DEPARTMENT_IMAGE_SETS.Revenue;
+      imageSet = DEPARTMENT_IMAGE_SETS.Revenue;
+    } else if (
+      categoryText.includes("municipal") ||
+      categoryText.includes("urban") ||
+      categoryText.includes("corporation")
+    ) {
+      imageSet = DEPARTMENT_IMAGE_SETS.Municipal;
+    } else if (
+      categoryText.includes("business") ||
+      categoryText.includes("entrepreneur") ||
+      categoryText.includes("industry")
+    ) {
+      imageSet = DEPARTMENT_IMAGE_SETS.Business;
+    } else if (
+      categoryText.includes("employment") ||
+      categoryText.includes("skill") ||
+      categoryText.includes("labour") ||
+      categoryText.includes("labor")
+    ) {
+      imageSet = DEPARTMENT_IMAGE_SETS.Employment;
     }
 
-    const randomIndex =
-      officeName.length %
-      imageSet.length;
+    return Array.from(new Set([
+      ...rotateImages(imageSet, officeName),
+      ...rotateImages(DEPARTMENT_IMAGE_SETS.Default, officeName),
+    ].filter(Boolean)));
+  }, [departmentLower, officeName, officeTypeLower]);
 
-    return imageSet[randomIndex];
-  }, [departmentLower, officeName]);
+  const officeImage = getOfficeValue(
+    office,
+    [
+      "image",
+      "image_url",
+      "imageUrl",
+      "picture",
+      "photo",
+      "Office Image",
+    ],
+    ""
+  );
+
+  const imageCandidates = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          [
+            officeImage?.trim(),
+            ...categoryImages,
+            DEPARTMENT_IMAGE_SETS.Default[0],
+          ].filter(Boolean)
+        )
+      ),
+    [categoryImages, officeImage]
+  );
+
+  const initialImageUrl =
+    imageCandidates[0] || DEPARTMENT_IMAGE_SETS.Default[0];
+
+  const [currentImage, setCurrentImage] = useState(
+    initialImageUrl
+  );
+  const [imageCandidateIndex, setImageCandidateIndex] =
+    useState(0);
+  const [previewActive, setPreviewActive] = useState(false);
+
+  useEffect(() => {
+    setCurrentImage(initialImageUrl);
+    setImageCandidateIndex(0);
+  }, [initialImageUrl]);
+
+  const handleImageError = () => {
+    const nextIndex = imageCandidateIndex + 1;
+    const nextImage = imageCandidates[nextIndex];
+
+    if (nextImage) {
+      setImageCandidateIndex(nextIndex);
+      setCurrentImage(nextImage);
+      return;
+    }
+
+    if (currentImage !== DEPARTMENT_IMAGE_SETS.Default[0]) {
+      setCurrentImage(DEPARTMENT_IMAGE_SETS.Default[0]);
+    }
+  };
+
+  useEffect(() => {
+    if (!previewActive || imageCandidates.length < 2) {
+      return undefined;
+    }
+
+    const previewTimer = window.setInterval(() => {
+      setImageCandidateIndex((currentIndex) => {
+        const nextIndex =
+          (currentIndex + 1) % imageCandidates.length;
+        setCurrentImage(imageCandidates[nextIndex]);
+        return nextIndex;
+      });
+    }, 2600);
+
+    return () => window.clearInterval(previewTimer);
+  }, [imageCandidates, previewActive]);
 
   const services = useMemo(() => {
     const raw =
@@ -168,38 +336,50 @@ export default function OfficeCard({
 
   const summaryServices =
     services.slice(0, 3);
+  const isIllustration = currentImage.endsWith(".svg");
 
   return (
     <article
-      className={`group overflow-hidden rounded-3xl border transition duration-300 hover:-translate-y-1 ${
+      onMouseEnter={() => setPreviewActive(true)}
+      onMouseLeave={() => setPreviewActive(false)}
+      onFocus={() => setPreviewActive(true)}
+      onBlur={() => setPreviewActive(false)}
+      className={`group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-700/20 bg-slate-950 text-white shadow-2xl transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_60px_rgba(15,23,42,0.22)] ${
         highlighted
-          ? "border-orange-500 ring-2 ring-orange-500/30 bg-neutral-950 shadow-xl"
-          : "border-slate-200 bg-white shadow-lg hover:shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+          ? "border-orange-500 ring-2 ring-orange-500/30 bg-slate-950 shadow-xl"
+          : "dark:border-neutral-800"
       }`}
     >
       {/* Image */}
-      <div className="relative h-48 overflow-hidden">
+      <div className="relative h-64 overflow-hidden bg-gradient-to-br from-slate-100 via-white to-orange-50 sm:h-72">
         <img
-          src={imageUrl}
+          src={currentImage}
           alt={officeName}
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          onError={handleImageError}
+          loading="lazy"
+          className={`h-full w-full transition duration-700 ease-out group-hover:scale-105 group-hover:-translate-y-1 ${
+            isIllustration
+              ? "object-contain p-5"
+              : "object-cover"
+          }`}
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/78 via-slate-950/10 to-transparent" />
+        <div className="pointer-events-none absolute -left-1/3 top-0 h-full w-1/3 skew-x-[-18deg] bg-white/20 opacity-0 blur-sm transition duration-700 group-hover:left-full group-hover:opacity-100" />
 
-        <div className="absolute bottom-0 left-0 right-0 p-5">
-          <p className="text-xs uppercase tracking-[0.24em] text-orange-300">
+        <div className="absolute bottom-0 left-0 right-0 space-y-2 p-5">
+          <p className="inline-block max-w-full rounded-full border border-white/20 bg-slate-950/70 px-3 py-1 text-[10px] font-bold uppercase leading-relaxed tracking-[0.12em] text-orange-200 shadow-lg shadow-slate-950/25 backdrop-blur-md sm:text-[11px]">
             {departmentLabel}
           </p>
 
-          <h2 className="mt-1 text-xl font-bold text-white line-clamp-2">
+          <h2 className="rounded-2xl border border-white/15 bg-slate-950/60 px-3 py-2 text-xl font-bold leading-snug text-white shadow-lg shadow-slate-950/25 backdrop-blur-md line-clamp-2">
             {officeName}
           </h2>
         </div>
       </div>
 
       {/* Content */}
-      <div className="space-y-4 p-5">
+      <div className="flex flex-1 flex-col justify-between gap-4 p-5">
         {/* Tags */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-orange-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-700 dark:bg-orange-500/15 dark:text-orange-200">
@@ -278,7 +458,7 @@ export default function OfficeCard({
           <button
             type="button"
             onClick={() =>
-              onViewDetails(office)
+              onDetailAction(office)
             }
             className="flex-1 rounded-2xl bg-orange-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-orange-700"
           >

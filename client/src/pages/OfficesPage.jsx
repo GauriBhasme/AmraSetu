@@ -375,29 +375,6 @@ export default function OfficesPage() {
             </div>
           ) : (
             <>
-              <div className="col-span-full">
-                <button
-                  onClick={() => navigate("/map")}
-                  className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-orange-600 px-6 py-3 text-center text-sm font-semibold text-white shadow-lg shadow-orange-500/20 hover:shadow-orange-500/30 transition hover:-translate-y-0.5 flex items-center justify-center gap-2"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-5 w-5"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      d="M10.5 1.5H3.75A2.25 2.25 0 001.5 3.75v12.5A2.25 2.25 0 003.75 18.5h12.5a2.25 2.25 0 002.25-2.25V9.5M14 4.5l4 4m0 0l-4 4m4-4H9"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-
-                  View All Offices on Interactive Map
-                </button>
-              </div>
-
               {filteredOffices.map((office, index) => (
                 <OfficeCard
                   key={office.id || office["Office Name"] || index}

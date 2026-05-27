@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" role="img" aria-labelledby="title desc">
+  <title id="title">Senior citizen welfare office</title>
+  <desc id="desc">Senior citizen welfare illustration with elder support services.</desc>
+  <rect width="900" height="540" fill="#f5f3ff"/>
+  <rect x="100" y="88" width="700" height="364" rx="38" fill="#ffffff"/>
+  <circle cx="336" cy="180" r="70" fill="#a78bfa"/>
+  <path d="M236 384c18-84 70-128 100-128s82 44 100 128z" fill="#6d28d9"/>
+  <path d="M546 158c60 0 108 48 108 108s-48 108-108 108-108-48-108-108 48-108 108-108z" fill="#ddd6fe"/>
+  <path d="M546 216v74M512 254h68" stroke="#7c3aed" stroke-width="18" stroke-linecap="round"/>
+  <path d="M654 330c48 8 78 42 82 92" stroke="#7c3aed" stroke-width="22" stroke-linecap="round"/>
+</svg>

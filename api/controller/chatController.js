@@ -1,129 +1,276 @@
-import { detectIntent }
-from "../services/intentService.js";
+import {
+  answerGeneralQuestion,
+  detectAIIntent,
+} from "../services/aiService.js";
+import {
+  geocode,
+  places as fetchGeoPlaces,
+} from "../services/geoservice.js";
 
-import { extractEntities }
-from "../services/entityExtractor.js";
+const DEFAULT_LOCATION = {
+  lat: 20.9374,
+  lng: 77.7796,
+  label: "Amravati, Maharashtra",
+};
 
-import { searchData }
-from "../services/searchService.js";
+const GEOAPIFY_CATEGORIES = {
+  hospital: "healthcare.hospital,healthcare.clinic_or_praxis",
+  healthcare: "healthcare",
+  clinic: "healthcare.clinic_or_praxis",
+  pharmacy: "healthcare.pharmacy",
+  room_rent: "accommodation",
+  rent_room: "accommodation",
+  pg: "accommodation",
+  hostel: "accommodation.hostel",
+  hotel: "accommodation.hotel",
+  accommodation: "accommodation",
+  cafe: "catering.cafe,commercial.food_and_drink.coffee_and_tea",
+  restaurant: "catering.restaurant",
+  food: "catering.restaurant,catering.cafe",
+  temple: "religion,tourism",
+  office: "service",
+  government_office: "service",
+  college: "education",
+  school: "education.school",
+  education: "education",
+  atm: "commercial.atm",
+  bank: "commercial.bank",
+  shop: "commercial",
+  mall: "commercial.shopping_mall",
+  park: "leisure.park",
+  parks: "leisure.park",
+  garden: "leisure.park",
+  gardens: "leisure.park",
+  playground: "leisure.playground",
+  recreation: "leisure",
+  police: "service",
+  transport: "public_transport",
+  business: "commercial",
+  service: "service,commercial",
+};
 
-import { rankResults }
-from "../services/rankingService.js";
+const toNumber = (value) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
 
-import { buildContext }
-from "../services/contextBuilder.js";
+const getSearchCenter = async ({ intent, lat, lng }) => {
+  const requestLat = toNumber(lat);
+  const requestLng = toNumber(lng);
 
-import { generateAIResponse }
-from "../services/aiService.js";
+  if (intent.location) {
+    const geoResponse = await geocode(
+      `${intent.location}, Amravati, Maharashtra, India`
+    );
+    const first =
+      geoResponse?.data?.features?.[0]?.properties ||
+      geoResponse?.data?.results?.[0];
 
-export const sendMessage =
-async (req, res) => {
+    const placeLat = toNumber(first?.lat);
+    const placeLng = toNumber(first?.lon);
 
-   try {
+    if (placeLat !== null && placeLng !== null) {
+      return {
+        lat: placeLat,
+        lng: placeLng,
+        label: first?.formatted || intent.location,
+      };
+    }
+  }
 
-      // ---------------------------------
-      // GET USER INPUT
-      // ---------------------------------
+  if (requestLat !== null && requestLng !== null) {
+    return {
+      lat: requestLat,
+      lng: requestLng,
+      label: "Your current location",
+    };
+  }
 
-      const {
-         message,
-         language,
-         userId,
-         lat,
-         lng,
-         history,
-      } = req.body;
+  return DEFAULT_LOCATION;
+};
 
-      // ---------------------------------
-      // STEP 1 — DETECT INTENT
-      // ---------------------------------
+const haversineKm = (from, to) => {
+  if (!from?.lat || !from?.lng || !to?.lat || !to?.lng) {
+    return null;
+  }
 
-      const intent =
-         detectIntent(message);
+  const earthRadiusKm = 6371;
+  const dLat = ((to.lat - from.lat) * Math.PI) / 180;
+  const dLng = ((to.lng - from.lng) * Math.PI) / 180;
+  const lat1 = (from.lat * Math.PI) / 180;
+  const lat2 = (to.lat * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) *
+      Math.cos(lat2) *
+      Math.sin(dLng / 2) ** 2;
 
-      // ---------------------------------
-      // STEP 2 — EXTRACT ENTITIES
-      // ---------------------------------
+  return Math.round(earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+};
 
-      const entities =
-         extractEntities(message);
+const trustScoreFor = (place) => {
+  let score = 3.8;
+  if (place.name && place.name !== "Unnamed place") score += 0.4;
+  if (place.address) score += 0.3;
+  if (place.contact) score += 0.2;
+  if (place.category) score += 0.2;
+  return Math.min(5, Math.round(score * 10) / 10);
+};
 
-      // ---------------------------------
-      // STEP 3 — SEARCH DATABASE
-      // ---------------------------------
+const normalizePlace = (feature, center) => {
+  const props = feature?.properties || {};
+  const [lon, lat] = feature?.geometry?.coordinates || [
+    props.lon,
+    props.lat,
+  ];
+  const placeLocation = {
+    lat: toNumber(props.lat) ?? toNumber(lat),
+    lng: toNumber(props.lon) ?? toNumber(lon),
+  };
+  const raw = props.datasource?.raw || {};
+  const contact =
+    raw.phone ||
+    raw.contact_phone ||
+    props.phone ||
+    props.contact_phone ||
+    null;
+  const category =
+    props.categories?.[0] ||
+    props.category ||
+    props.datasource?.sourcename ||
+    "service";
+  const distanceKm =
+    props.distance !== undefined
+      ? Math.round((Number(props.distance) / 1000) * 10) / 10
+      : haversineKm(center, placeLocation);
 
-      const rawResults =
-         await searchData({
-            intent,
-            entities,
-            userMessage: message,
-            lat,
-            lng,
-         });
+  const normalized = {
+    id:
+      props.place_id ||
+      props.osm_id ||
+      `${props.name || "place"}-${placeLocation.lat}-${placeLocation.lng}`,
+    name: props.name || props.address_line1 || "Unnamed place",
+    address:
+      props.formatted ||
+      props.address_line2 ||
+      props.address_line1 ||
+      "Address not available",
+    contact,
+    category,
+    distanceKm,
+    trustScore: null,
+    lat: placeLocation.lat,
+    lng: placeLocation.lng,
+    mapUrl:
+      placeLocation.lat && placeLocation.lng
+        ? `https://www.google.com/maps?q=${placeLocation.lat},${placeLocation.lng}`
+        : null,
+  };
 
-      // ---------------------------------
-      // STEP 4 — RANK RESULTS
-      // ---------------------------------
+  normalized.trustScore = trustScoreFor(normalized);
+  return normalized;
+};
 
-      const rankedResults =
-         rankResults({
-            results: rawResults,
-            entities,
-         });
+const searchNearbyPlaces = async ({ intent, lat, lng }) => {
+  const center = await getSearchCenter({ intent, lat, lng });
+  const normalizedCategory =
+    GEOAPIFY_CATEGORIES[intent.category] ||
+    GEOAPIFY_CATEGORIES.service;
 
-      // ---------------------------------
-      // STEP 5 — BUILD CONTEXT
-      // ---------------------------------
+  const geoResponse = await fetchGeoPlaces(
+    center.lat,
+    center.lng,
+    normalizedCategory
+  );
+  const features = geoResponse?.data?.features || [];
 
-      const context =
-         buildContext({
-            userMessage: message,
-            language,
-            intent,
-            entities,
-            rankedResults,
-         });
+  return {
+    center,
+    geoapifyCategories: normalizedCategory,
+    places: features
+      .map((feature) => normalizePlace(feature, center))
+      .filter((place) => place.lat && place.lng)
+      .slice(0, 10),
+  };
+};
 
-      // ---------------------------------
-      // STEP 6 — GENERATE AI REPLY
-      // ---------------------------------
+export const sendMessage = async (req, res) => {
+  try {
+    const {
+      message,
+      language = "English",
+      lat,
+      lng,
+      history = [],
+    } = req.body || {};
 
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({
+        success: false,
+        type: "error",
+        reply: "Please enter a message.",
+      });
+    }
+
+    const ai = await detectAIIntent({
+      message: String(message).trim(),
+      language,
+      history: Array.isArray(history) ? history : [],
+    });
+
+    if (ai.intent === "location_search") {
+      const locationResult = await searchNearbyPlaces({
+        intent: ai,
+        lat,
+        lng,
+      });
+
+      return res.status(200).json({
+        success: true,
+        type: "location_search",
+        intent: ai,
+        reply: `I found ${locationResult.places.length} nearby ${ai.category.replace(/_/g, " ")} places.`,
+        places: locationResult.places,
+        center: locationResult.center,
+        geoapifyCategories: locationResult.geoapifyCategories,
+      });
+    }
+
+    if (ai.intent === "chat") {
       const reply =
-         await generateAIResponse({
-            context,
-            language,
-            history: history || [],
-         });
+        ai.reply ||
+        (await answerGeneralQuestion({
+          message: String(message).trim(),
+          language,
+          history: Array.isArray(history) ? history : [],
+        }));
 
-      // ---------------------------------
-      // STEP 7 — RETURN STRUCTURED RESPONSE
-      // ---------------------------------
-
-      res.status(200).json({
-
-         success: true,
-
-         intent,
-
-         entities,
-
-         reply,
-
-         data: rankedResults,
-
+      return res.status(200).json({
+        success: true,
+        type: "chat",
+        intent: ai,
+        reply,
+        places: [],
       });
+    }
 
-   } catch (error) {
+    return res.status(200).json({
+      success: true,
+      type: ai.intent || "chat",
+      intent: ai,
+      reply:
+        "I understood your request, but this part is not connected yet. Please try asking a general question or search for nearby places.",
+      places: [],
+    });
+  } catch (error) {
+    console.error("Chat Controller Error:", error);
 
-      console.log(error);
-
-      res.status(500).json({
-
-         success: false,
-
-         message:
-            "Internal Server Error",
-
-      });
-   }
+    return res.status(500).json({
+      success: false,
+      type: "error",
+      reply:
+        "Sorry, I could not process that request right now. Please try again.",
+      places: [],
+    });
+  }
 };

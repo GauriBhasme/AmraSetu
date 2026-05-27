@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" role="img" aria-labelledby="title desc">
+  <title id="title">Women welfare office</title>
+  <desc id="desc">Women welfare office illustration with support and empowerment symbols.</desc>
+  <rect width="900" height="540" fill="#fdf2f8"/>
+  <rect x="100" y="82" width="700" height="376" rx="38" fill="#ffffff"/>
+  <circle cx="304" cy="202" r="78" fill="#f472b6"/>
+  <path d="M210 382c18-74 68-112 94-112s76 38 94 112z" fill="#be185d"/>
+  <path d="M468 180c34-50 110-50 144 0 34-50 110-50 144 0-28 98-106 154-144 178-38-24-116-80-144-178z" fill="#fb7185"/>
+  <rect x="452" y="354" width="284" height="28" rx="14" fill="#f9a8d4"/>
+  <rect x="452" y="402" width="216" height="24" rx="12" fill="#fbcfe8"/>
+</svg>

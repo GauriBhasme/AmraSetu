@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" role="img" aria-labelledby="title desc">
+  <title id="title">Education office</title>
+  <desc id="desc">Education department illustration with books, pencil, and school board.</desc>
+  <rect width="900" height="540" fill="#eff6ff"/>
+  <rect x="98" y="92" width="704" height="356" rx="36" fill="#ffffff"/>
+  <rect x="152" y="136" width="350" height="226" rx="20" fill="#1d4ed8"/>
+  <rect x="182" y="176" width="290" height="18" rx="9" fill="#bfdbfe"/>
+  <rect x="182" y="226" width="238" height="18" rx="9" fill="#bfdbfe"/>
+  <rect x="182" y="276" width="270" height="18" rx="9" fill="#bfdbfe"/>
+  <path d="M568 160h88c38 0 68 30 68 68v134H568z" fill="#f97316"/>
+  <path d="M656 160h-88c-38 0-68 30-68 68v134h156z" fill="#fb923c"/>
+  <path d="M612 140v244" stroke="#7c2d12" stroke-width="14" stroke-linecap="round"/>
+  <path d="M726 132l46 18-84 214-46-18z" fill="#facc15"/>
+  <path d="M688 364l-36 38-10-56z" fill="#78350f"/>
+</svg>
