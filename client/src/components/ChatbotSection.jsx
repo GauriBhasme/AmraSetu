@@ -131,7 +131,7 @@ function ChatbotSection({
                     className={`rounded-3xl px-5 py-4 text-sm shadow-sm ${
                       msg.sender === "user"
                         ? "bg-orange-600 text-white rounded-tr-none font-medium"
-                        : "bg-white dark:bg-[#1c1c1e] text-gray-850 dark:text-[#f2f2f7] rounded-tl-none leading-relaxed border border-gray-200 dark:border-neutral-900 shadow-sm"
+                        : "bg-white dark:bg-[#1c1c1e] text-gray-800 dark:text-[#f2f2f7] rounded-tl-none leading-relaxed border border-gray-200 dark:border-neutral-900 shadow-sm"
                     }`}
                   >
                     <p className="whitespace-pre-line leading-relaxed">{msg.text}</p>

@@ -134,7 +134,7 @@ export const moderateReview = async (reviewText, userId, businessId) => {
         try {
           if (rev.comment && rev.comment.startsWith("{") && rev.comment.endsWith("}")) {
             const parsed = JSON.parse(rev.comment);
-            text = parsed.reviewText;
+            text = parsed.comment || parsed.reviewText || "";
           }
         } catch (e) {}
 
@@ -225,7 +225,7 @@ Response format MUST be a valid JSON object matching this schema:
 
     try {
       const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
         {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {

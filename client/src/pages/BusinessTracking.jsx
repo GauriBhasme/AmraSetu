@@ -892,7 +892,7 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
 
               <div className="divide-y divide-gray-100 dark:divide-neutral-800/80">
                 {(!events || events.length === 0) ? (
-                  <p className="text-xs text-gray-400 dark:text-neutral-555 text-center py-6 font-medium">
+                  <p className="text-xs text-gray-400 dark:text-neutral-500 text-center py-6 font-medium">
                     No recent events or promotions published.
                   </p>
                 ) : (
@@ -937,29 +937,39 @@ function BusinessTracking({ loggedInUser, setLoggedInUser }) {
 
               <div className="divide-y divide-gray-100 dark:divide-neutral-800/80 max-h-80 overflow-y-auto pr-1">
                 {reviews.length === 0 ? (
-                  <p className="text-xs text-gray-400 dark:text-neutral-550 text-center py-6 font-medium">
+                  <p className="text-xs text-gray-400 dark:text-neutral-500 text-center py-6 font-medium">
                     No reviews submitted yet.
                   </p>
                 ) : (
-                  reviews.map((rev) => (
-                    <div key={rev.id} className="py-3 flex flex-col space-y-1 text-left">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-gray-800 dark:text-neutral-200">
-                          {rev.is_anonymous ? "Anonymous Citizen" : (rev.users?.full_name || "Citizen")}
-                        </span>
-                        <div className="flex items-center text-amber-500 text-[10px]">
-                          {"★".repeat(rev.rating)}
-                          {"☆".repeat(5 - rev.rating)}
+                  reviews.map((rev) => {
+                    let displayComment = rev.comment;
+                    try {
+                      if (rev.comment && rev.comment.startsWith("{") && rev.comment.endsWith("}")) {
+                        const parsed = JSON.parse(rev.comment);
+                        displayComment = parsed.comment || parsed.reviewText || "";
+                      }
+                    } catch (e) {}
+
+                    return (
+                      <div key={rev.id} className="py-3 flex flex-col space-y-1 text-left">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-gray-800 dark:text-neutral-200">
+                            {rev.is_anonymous ? "Anonymous Citizen" : (rev.users?.full_name || "Citizen")}
+                          </span>
+                          <div className="flex items-center text-amber-500 text-[10px]">
+                            {"★".repeat(rev.rating)}
+                            {"☆".repeat(5 - rev.rating)}
+                          </div>
                         </div>
+                        <p className="text-xs text-gray-600 dark:text-neutral-400 font-medium">
+                          "{displayComment}"
+                        </p>
+                        <span className="text-[9px] text-gray-400 dark:text-neutral-500 block">
+                          {rev.created_at ? new Date(rev.created_at).toLocaleDateString() : "Just now"}
+                        </span>
                       </div>
-                      <p className="text-xs text-gray-600 dark:text-neutral-400 font-medium">
-                        "{rev.comment}"
-                      </p>
-                      <span className="text-[9px] text-gray-400 dark:text-neutral-550 block">
-                        {rev.created_at ? new Date(rev.created_at).toLocaleDateString() : "Just now"}
-                      </span>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>

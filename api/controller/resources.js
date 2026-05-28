@@ -284,7 +284,7 @@ export const createResource = async (req, res) => {
 
     const bizTag = payload.tags?.find((t) => t.startsWith("business_id:"));
     const businessId = bizTag ? bizTag.split(":")[1] : null;
-    const reviewText = payload.reviewText || payload.comment || "";
+    const reviewText = payload.comment || payload.reviewText || "";
 
     // Call moderation service
     const moderation = await moderateReview(reviewText, req.user.id, businessId);
@@ -293,7 +293,7 @@ export const createResource = async (req, res) => {
     payload.comment = JSON.stringify({
       visitType: payload.visitType || "General",
       serviceRating: Number(payload.serviceRating || payload.rating || 5),
-      reviewText: reviewText,
+      comment: reviewText,
       visitDate: payload.visitDate || new Date().toISOString().split("T")[0],
       photos: payload.photos || [],
       moderation: {
@@ -306,6 +306,13 @@ export const createResource = async (req, res) => {
     payload.rating = Number(payload.rating || payload.serviceRating || 5);
     payload.tags = payload.tags || [];
     payload.tags.push(`status:${moderation.status}`);
+
+    // Clean up non-column fields from payload so we don't send them to Supabase
+    delete payload.visitType;
+    delete payload.serviceRating;
+    delete payload.visitDate;
+    delete payload.photos;
+    delete payload.reviewText;
   }
 
   const tableName = config.tableName || req.params.resource;

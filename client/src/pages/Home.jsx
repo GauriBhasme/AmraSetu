@@ -126,7 +126,7 @@ function Home({
         },
         body: JSON.stringify({
           rating: reviewRating,
-          reviewText: reviewComment,
+          comment: reviewComment,
           visitType: visitType,
           serviceRating: serviceRating,
           visitDate: visitDate,
@@ -138,6 +138,25 @@ function Home({
 
       const data = await response.json();
       if (response.ok) {
+        // Parse moderation status from response data to show a detailed alert
+        let status = "approved";
+        let riskScore = 0;
+        try {
+          if (data.data?.comment && data.data.comment.startsWith("{") && data.data.comment.endsWith("}")) {
+            const parsed = JSON.parse(data.data.comment);
+            status = parsed.moderation?.status || "approved";
+            riskScore = parsed.moderation?.riskScore || 0;
+          }
+        } catch (e) {}
+
+        if (status === "approved") {
+          alert(`Review submitted successfully!\n\nAI check: Approved (Risk Score: ${riskScore}%)\nYour review is now live!`);
+        } else if (status === "pending_moderation") {
+          alert(`Review submitted!\n\nAI check: Flagged for moderation (Risk Score: ${riskScore}%).\nYour review has been flagged and is pending administrator approval.`);
+        } else {
+          alert(`Review submitted!\n\nAI check: Rejected / Shadow-hidden (Risk Score: ${riskScore}%).\nYour review violates guidelines or was flagged as spam. It is visible only to you.`);
+        }
+
         // Fetch fresh list including user joined info
         const freshRes = await fetch(
           `${import.meta.env.VITE_API_URL}/reviews?business_id=${selectedResource.id}`
@@ -864,7 +883,7 @@ function Home({
                               {services}
                             </p>
                             <p
-                              className="text-[11px] text-gray-455 dark:text-neutral-500 truncate"
+                              className="text-[11px] text-gray-500 dark:text-neutral-500 truncate"
                               title={addr}
                             >
                               📍 {addr}
@@ -1504,12 +1523,12 @@ function Home({
                   {/* Reviews List */}
                   <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
                     {loadingReviews ? (
-                      <div className="text-center py-4 text-xs font-bold text-gray-400 dark:text-neutral-550">
+                      <div className="text-center py-4 text-xs font-bold text-gray-400 dark:text-neutral-500">
                         <div className="inline-block animate-spin rounded-full h-4 w-4 border-2 border-orange-500 border-t-transparent mr-2"></div>
                         Loading reviews...
                       </div>
                     ) : selectedResourceReviews.length === 0 ? (
-                      <p className="text-[11px] text-gray-400 dark:text-neutral-550 text-center py-4 font-bold italic">
+                      <p className="text-[11px] text-gray-400 dark:text-neutral-500 text-center py-4 font-bold italic">
                         No reviews yet. Be the first to share your feedback!
                       </p>
                     ) : (
@@ -1526,7 +1545,7 @@ function Home({
                           if (rev.comment && rev.comment.startsWith("{") && rev.comment.endsWith("}")) {
                             const parsed = JSON.parse(rev.comment);
                             isStructured = true;
-                            reviewText = parsed.reviewText || "";
+                            reviewText = parsed.comment || parsed.reviewText || "";
                             visitTypeVal = parsed.visitType || "General";
                             serviceRatingVal = parsed.serviceRating || rev.rating;
                             visitDateVal = parsed.visitDate ? new Date(parsed.visitDate).toLocaleDateString() : visitDateVal;
@@ -1560,8 +1579,8 @@ function Home({
                                 </div>
                                 
                                 {isStructured && (
-                                  <div className="flex flex-wrap items-center gap-1 text-[8px] text-gray-400 dark:text-neutral-550 font-bold">
-                                    <span className="bg-gray-150 dark:bg-neutral-900 px-1 py-0.5 rounded">
+                                  <div className="flex flex-wrap items-center gap-1 text-[8px] text-gray-400 dark:text-neutral-500 font-bold">
+                                    <span className="bg-gray-100 dark:bg-neutral-850 px-1 py-0.5 rounded text-gray-650 dark:text-neutral-300">
                                       Visit: {visitTypeVal}
                                     </span>
                                     {visitDateVal && (
@@ -1577,7 +1596,7 @@ function Home({
                                   {"☆".repeat(5 - rev.rating)}
                                 </div>
                                 <span className="text-[7px] font-bold text-emerald-500 dark:text-emerald-450 bg-emerald-500/10 px-1 rounded flex items-center gap-0.5">
-                                  <span className="h-1 w-1 rounded-full bg-emerald-500 animate-pulse"></span>
+                                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                   AI Checked
                                 </span>
                               </div>
@@ -1585,14 +1604,14 @@ function Home({
 
                             {/* Structured Scores if available */}
                             {isStructured && (
-                              <div className="flex justify-between text-[8px] bg-white/40 dark:bg-neutral-900/30 p-1 px-2 rounded-lg border border-gray-100/50 dark:border-neutral-850/20 font-bold text-gray-500 dark:text-neutral-400">
+                              <div className="flex justify-between text-[8px] bg-white/40 dark:bg-neutral-900/30 p-1 px-2 rounded-lg border border-gray-100/50 dark:border-neutral-850/20 font-bold text-gray-500 dark:text-neutral-450">
                                 <span>Service Quality:</span>
                                 <span className="text-amber-500">{"★".repeat(serviceRatingVal)}</span>
                               </div>
                             )}
 
                             {/* Review Content */}
-                            <p className="text-gray-650 dark:text-neutral-300 font-medium text-[11px] leading-relaxed break-words">
+                            <p className="text-gray-700 dark:text-neutral-300 font-medium text-[11px] leading-relaxed break-words">
                               "{reviewText}"
                             </p>
 
