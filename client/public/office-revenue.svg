@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" role="img" aria-labelledby="title desc">
+  <title id="title">Revenue office</title>
+  <desc id="desc">Revenue department illustration with files and official records.</desc>
+  <rect width="900" height="540" fill="#fff7ed"/>
+  <rect x="118" y="88" width="664" height="364" rx="34" fill="#ffffff"/>
+  <rect x="174" y="144" width="222" height="286" rx="22" fill="#fed7aa"/>
+  <rect x="212" y="190" width="146" height="18" rx="9" fill="#c2410c"/>
+  <rect x="212" y="238" width="110" height="18" rx="9" fill="#fb923c"/>
+  <rect x="212" y="286" width="132" height="18" rx="9" fill="#fb923c"/>
+  <rect x="478" y="154" width="224" height="42" rx="21" fill="#ea580c"/>
+  <rect x="478" y="238" width="170" height="30" rx="15" fill="#fdba74"/>
+  <rect x="478" y="304" width="210" height="30" rx="15" fill="#fed7aa"/>
+  <circle cx="680" cy="372" r="48" fill="#f97316"/>
+  <path d="M652 372h56M680 344v56" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+</svg>

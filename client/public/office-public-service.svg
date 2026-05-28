@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" role="img" aria-labelledby="title desc">
+  <title id="title">Public service office</title>
+  <desc id="desc">Government public service office building illustration.</desc>
+  <rect width="900" height="540" fill="#eef2ff"/>
+  <rect x="112" y="112" width="676" height="330" rx="34" fill="#ffffff"/>
+  <path d="M450 86 168 188h564z" fill="#1e293b"/>
+  <rect x="202" y="216" width="72" height="176" rx="10" fill="#475569"/>
+  <rect x="332" y="216" width="72" height="176" rx="10" fill="#475569"/>
+  <rect x="496" y="216" width="72" height="176" rx="10" fill="#475569"/>
+  <rect x="626" y="216" width="72" height="176" rx="10" fill="#475569"/>
+  <rect x="170" y="398" width="560" height="34" rx="17" fill="#0f172a"/>
+  <circle cx="450" cy="158" r="36" fill="#f97316"/>
+</svg>

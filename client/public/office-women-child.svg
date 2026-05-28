@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" role="img" aria-labelledby="title desc">
+  <title id="title">Ministry of Women and Child Development</title>
+  <desc id="desc">Women and child development logo style illustration.</desc>
+  <rect width="900" height="540" fill="#ffffff"/>
+  <circle cx="358" cy="108" r="54" fill="#fb923c"/>
+  <circle cx="562" cy="188" r="42" fill="#f43f5e"/>
+  <circle cx="314" cy="166" r="28" fill="#ffffff"/>
+  <circle cx="314" cy="166" r="17" fill="#fb923c"/>
+  <path d="M178 118c58 144 128 232 224 276 34-118 72-213 146-286-56 60-122 85-198 72-68-11-123-32-172-62z" fill="#fb923c"/>
+  <path d="M438 324c66-101 145-164 278-190-72 80-90 164-78 252-80-6-146-26-200-62z" fill="#f43f5e"/>
+  <text x="450" y="432" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#3f3f46">Ministry of Women and</text>
+  <text x="450" y="478" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#3f3f46">Child Development</text>
+</svg>

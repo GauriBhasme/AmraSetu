@@ -165,7 +165,7 @@ const allowedResources = {
   reviews: {
     tableName: "feedback",
     select: "*,users(full_name,email)",
-    create: ["rating", "comment", "is_anonymous", "feedback_type", "tags", "visitType", "serviceRating", "reviewText", "visitDate", "photos"],
+    create: ["rating", "comment", "is_anonymous", "feedback_type", "tags", "visitType", "serviceRating", "visitDate", "photos"],
     update: ["rating", "comment", "is_anonymous", "feedback_type", "tags"],
     ownedBy: "user_id",
     publicRead: true,

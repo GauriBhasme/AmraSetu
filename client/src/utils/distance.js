@@ -24,6 +24,61 @@ export const calculateDistance = (lat1, lon1, lat2, lon2) => {
   return Math.round(distance * 100) / 100; // Round to 2 decimal places
 };
 
+const parseLatLngFromGoogleMapsLink = (link) => {
+  if (!link || typeof link !== "string") return null;
+
+  const atMatch = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (atMatch) {
+    return {
+      lat: parseFloat(atMatch[1]),
+      lng: parseFloat(atMatch[2]),
+    };
+  }
+
+  const qMatch = link.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (qMatch) {
+    return {
+      lat: parseFloat(qMatch[1]),
+      lng: parseFloat(qMatch[2]),
+    };
+  }
+
+  const placeMatch = link.match(/\/place\/.*\/(-?\d+\.\d+),(-?\d+\.\d+)(?:,|\/)/);
+  if (placeMatch) {
+    return {
+      lat: parseFloat(placeMatch[1]),
+      lng: parseFloat(placeMatch[2]),
+    };
+  }
+
+  return null;
+};
+
+export const getOfficeCoordinates = (office) => {
+  if (!office || typeof office !== "object") {
+    return null;
+  }
+
+  const keys = {
+    lat: office.latitude ?? office.Latitude ?? office.lat ?? office.Lat ?? office["Latitude"] ?? office["lat"] ?? office["Lat"],
+    lng: office.longitude ?? office.Longitude ?? office.lng ?? office.Lng ?? office["Longitude"] ?? office["lng"] ?? office["Lng"],
+  };
+
+  const latitude = parseFloat(keys.lat);
+  const longitude = parseFloat(keys.lng);
+
+  if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+    return { latitude, longitude };
+  }
+
+  const linkCoords = parseLatLngFromGoogleMapsLink(office["Google Maps Link"] || office.googleMapsLink || office.mapsLink || office.mapLink);
+  if (linkCoords && Number.isFinite(linkCoords.lat) && Number.isFinite(linkCoords.lng)) {
+    return { latitude: linkCoords.lat, longitude: linkCoords.lng };
+  }
+
+  return null;
+};
+
 /**
  * Sort offices by distance from user location
  * @param {Array} offices - Array of office objects
@@ -33,16 +88,22 @@ export const calculateDistance = (lat1, lon1, lat2, lon2) => {
  */
 export const sortOfficesByDistance = (offices, userLat, userLon) => {
   return offices
-    .map((office) => ({
-      ...office,
-      distance: calculateDistance(
-        userLat,
-        userLon,
-        parseFloat(office.latitude),
-        parseFloat(office.longitude)
-      ),
-    }))
-    .sort((a, b) => a.distance - b.distance);
+    .map((office) => {
+      const coords = getOfficeCoordinates(office);
+      const distance = coords
+        ? calculateDistance(userLat, userLon, coords.latitude, coords.longitude)
+        : null;
+
+      return {
+        ...office,
+        distance,
+      };
+    })
+    .sort((a, b) => {
+      if (a.distance === null) return 1;
+      if (b.distance === null) return -1;
+      return a.distance - b.distance;
+    });
 };
 
 /**

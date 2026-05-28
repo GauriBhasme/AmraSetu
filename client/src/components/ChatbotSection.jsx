@@ -1,11 +1,32 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useApp } from "../context/AppContext";
+
+const quickPrompts = [
+  ["Nearest hospital", "Find hospitals near me"],
+  ["Room or PG", "Find PG or room rent near Sai Nagar"],
+  ["Cafe", "Best cafe nearby"],
+  ["Temple", "Temple near me"],
+];
+
+const displayText = (value) => {
+  if (typeof value === "string") return value;
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") {
+    return value.reply || value.message || JSON.stringify(value, null, 2);
+  }
+  return String(value);
+};
+
+const formatCategory = (value) =>
+  displayText(value || "Service")
+    .replace(/[._-]/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 function ChatbotSection({
   chatMessages,
   chatInput,
   setChatInput,
+  places = [],
   isTyping,
   handleChatSubmit,
   handleQuickChatQuery,
@@ -13,32 +34,32 @@ function ChatbotSection({
   setSelectedLanguage,
 }) {
   const navigate = useNavigate();
-  const { theme } = useApp();
   const [isListening, setIsListening] = useState(false);
   const messagesEndRef = useRef(null);
 
-  // Auto scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages, isTyping]);
+  }, [chatMessages, isTyping, places]);
 
-  // Voice recognition logic
   const startListening = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
     if (!SpeechRecognition) {
-      alert("Speech recognition is not supported in this browser. Please try using Google Chrome, Microsoft Edge, or Safari.");
+      alert(
+        "Speech recognition is not supported in this browser. Please try Chrome, Edge, or Safari."
+      );
       return;
     }
 
     try {
       const recognition = new SpeechRecognition();
-      
-      // Select appropriate language locale
-      let locale = "en-US";
-      if (selectedLanguage === "Hindi") locale = "hi-IN";
-      else if (selectedLanguage === "Marathi") locale = "mr-IN";
-      
-      recognition.lang = locale;
+      recognition.lang =
+        selectedLanguage === "Hindi"
+          ? "hi-IN"
+          : selectedLanguage === "Marathi"
+            ? "mr-IN"
+            : "en-US";
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
@@ -46,67 +67,59 @@ function ChatbotSection({
       recognition.start();
 
       recognition.onresult = (event) => {
-        const speechToText = event.results[0][0].transcript;
-        setChatInput(speechToText);
+        setChatInput(event.results[0][0].transcript);
         setIsListening(false);
       };
-
-      recognition.onerror = (event) => {
-        console.error("Speech recognition error:", event.error);
-        setIsListening(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-    } catch (e) {
-      console.error(e);
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
+    } catch (error) {
+      console.error("Speech recognition failed:", error);
       setIsListening(false);
     }
   };
 
   return (
-    <section className="h-[calc(100vh-5rem)] flex flex-col bg-gray-50 dark:bg-neutral-950 text-gray-900 dark:text-white overflow-hidden select-none">
-      
-      {/* 1. Header Toolbar */}
-      <header className="border-b border-gray-200 dark:border-neutral-900 bg-white dark:bg-neutral-950 px-4 py-3 flex items-center justify-between z-15">
-        <div className="flex items-center space-x-3">
-          
-          {/* Back Navigation Button */}
+    <section className="flex h-[calc(100vh-5rem)] flex-col overflow-hidden bg-gray-50 text-gray-900 dark:bg-neutral-950 dark:text-white">
+      <header className="z-10 flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 dark:border-neutral-900 dark:bg-neutral-950">
+        <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="text-gray-700 dark:text-white hover:bg-gray-100 dark:hover:bg-neutral-900 p-2 rounded-full cursor-pointer transition-colors focus:outline-none border-0"
-            title="Go Back"
+            className="rounded-full p-2 text-gray-700 transition hover:bg-gray-100 dark:text-white dark:hover:bg-neutral-900"
+            title="Go back"
           >
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
           </button>
 
-          {/* Spark avatar badge */}
-          <div className="bg-gradient-to-tr from-orange-600 to-amber-500 p-2.5 rounded-full relative shrink-0">
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L18 9l-6.857 2.286L9 18l-2.286-6.857L0 9l6.857-2.286L9 0z" />
+          <div className="relative rounded-full bg-gradient-to-tr from-orange-600 to-amber-500 p-2.5 text-white">
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
-            <span className="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-neutral-950"></span>
+            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-neutral-950" />
           </div>
 
           <div>
-            <h3 className="font-extrabold text-sm tracking-tight text-gray-900 dark:text-neutral-100">AI Assistant</h3>
-            <span className="text-[10px] font-bold text-gray-400 dark:text-neutral-450 uppercase tracking-widest block mt-0.5">Always here to help</span>
+            <h3 className="text-sm font-extrabold tracking-tight">
+              AI Assistant
+            </h3>
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+              Always here to help
+            </p>
           </div>
         </div>
 
-        {/* Language selection tool */}
-        <div className="flex items-center gap-1 bg-gray-100 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-850 rounded-xl p-1 shrink-0">
+        <div className="flex shrink-0 items-center gap-1 rounded-xl border border-gray-200 bg-gray-100 p-1 dark:border-neutral-800 dark:bg-neutral-900">
           {["English", "Hindi", "Marathi"].map((lang) => (
             <button
               key={lang}
+              type="button"
               onClick={() => setSelectedLanguage(lang)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all duration-200 cursor-pointer border-0 ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-black transition ${
                 selectedLanguage === lang
-                  ? "bg-orange-600 text-white shadow-md"
-                  : "text-gray-600 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-neutral-200 hover:bg-gray-250 dark:hover:bg-neutral-800"
+                  ? "bg-orange-600 text-white shadow"
+                  : "text-gray-600 hover:bg-white hover:text-gray-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
               }`}
             >
               {lang}
@@ -115,12 +128,9 @@ function ChatbotSection({
         </div>
       </header>
 
-      {/* 2. Messages & Suggestions Logs */}
-      <div className="flex-grow overflow-y-auto px-4 py-6 bg-gray-50 dark:bg-neutral-950 flex flex-col">
-        <div className="max-w-4xl mx-auto w-full flex-grow flex flex-col justify-between">
-          
-          {/* Conversation Thread */}
-          <div className="space-y-6 flex-grow">
+      <div className="flex-grow overflow-y-auto px-4 py-6">
+        <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col gap-6">
+          <div className="flex-grow space-y-6">
             {chatMessages.map((msg) => (
               <div
                 key={msg.id}
@@ -130,16 +140,16 @@ function ChatbotSection({
                   <div
                     className={`rounded-3xl px-5 py-4 text-sm shadow-sm ${
                       msg.sender === "user"
-                        ? "bg-orange-600 text-white rounded-tr-none font-medium"
-                        : "bg-white dark:bg-[#1c1c1e] text-gray-800 dark:text-[#f2f2f7] rounded-tl-none leading-relaxed border border-gray-200 dark:border-neutral-900 shadow-sm"
+                        ? "rounded-tr-none bg-orange-600 font-medium text-white"
+                        : "rounded-tl-none border border-gray-200 bg-white leading-relaxed text-gray-800 dark:border-neutral-900 dark:bg-[#1c1c1e] dark:text-[#f2f2f7]"
                     }`}
                   >
-                    <p className="whitespace-pre-line leading-relaxed">{msg.text}</p>
+                    <p className="whitespace-pre-line leading-relaxed">
+                      {displayText(msg.text)}
+                    </p>
                   </div>
-                  
-                  {/* Timestamp below message bubble */}
                   <span
-                    className={`block text-[10px] text-gray-400 dark:text-neutral-505 font-medium px-2 ${
+                    className={`block px-2 text-[10px] font-medium text-gray-400 ${
                       msg.sender === "user" ? "text-right" : "text-left"
                     }`}
                   >
@@ -149,117 +159,149 @@ function ChatbotSection({
               </div>
             ))}
 
-            {/* Simulated Typing State */}
+            {places.length > 0 && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {places.map((place) => (
+                  <article
+                    key={place.id}
+                    className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-[#1c1c1e]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-black uppercase tracking-[0.18em] text-orange-500">
+                          {formatCategory(place.category)}
+                        </p>
+                        <h3 className="mt-2 text-lg font-black text-gray-950 dark:text-white">
+                          {displayText(place.name)}
+                        </h3>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        {place.trustScore || "4.0"} trust
+                      </span>
+                    </div>
+
+                    <div className="mt-4 space-y-2 text-sm text-gray-600 dark:text-neutral-300">
+                      <p>
+                        <span className="font-bold text-gray-950 dark:text-white">Address:</span>{" "}
+                        {displayText(place.address)}
+                      </p>
+                      <p>
+                        <span className="font-bold text-gray-950 dark:text-white">Contact:</span>{" "}
+                        {place.contact || "Not available"}
+                      </p>
+                      <p>
+                        <span className="font-bold text-gray-950 dark:text-white">Distance:</span>{" "}
+                        {place.distanceKm !== null && place.distanceKm !== undefined
+                          ? `${place.distanceKm} km`
+                          : "Nearby"}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      {place.mapUrl && (
+                        <a
+                          href={place.mapUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-blue-700"
+                        >
+                          View map
+                        </a>
+                      )}
+                      {place.contact && (
+                        <a
+                          href={`tel:${place.contact}`}
+                          className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700"
+                        >
+                          Call
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
             {isTyping && (
               <div className="flex justify-start">
-                <div className="space-y-1">
-                  <div className="bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-neutral-900 text-gray-800 dark:text-[#f2f2f7] rounded-3xl rounded-tl-none px-5 py-4 text-xs flex items-center space-x-2 shadow-sm">
-                    <span className="font-bold text-gray-500 dark:text-neutral-400">AmraSathi matching schemes</span>
-                    <span className="flex space-x-1 items-center pt-0.5">
-                      <span className="h-1.5 w-1.5 bg-gray-400 dark:bg-neutral-450 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></span>
-                      <span className="h-1.5 w-1.5 bg-gray-400 dark:bg-neutral-450 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></span>
-                      <span className="h-1.5 w-1.5 bg-gray-400 dark:bg-neutral-450 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></span>
-                    </span>
-                  </div>
+                <div className="flex items-center gap-2 rounded-3xl rounded-tl-none border border-gray-200 bg-white px-5 py-4 text-xs shadow-sm dark:border-neutral-900 dark:bg-[#1c1c1e]">
+                  <span className="font-bold text-gray-500 dark:text-neutral-400">
+                    AmraSathi is thinking
+                  </span>
+                  <span className="flex gap-1">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 [animation-delay:300ms]" />
+                  </span>
                 </div>
               </div>
             )}
-            
+
             <div ref={messagesEndRef} />
           </div>
 
-          {/* centered recommendations prompt if no user chat messages yet */}
           {chatMessages.length === 1 && !isTyping && (
-            <div className="py-10 text-center space-y-4 my-auto shrink-0 animate-fadeIn">
-              <span className="text-gray-400 dark:text-neutral-500 text-xs font-bold uppercase tracking-wider block">
-                Try asking:
+            <div className="my-auto space-y-4 py-10 text-center">
+              <span className="block text-xs font-bold uppercase tracking-wider text-gray-400">
+                Try asking
               </span>
-              <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-2xl mx-auto px-4">
-                <button
-                  onClick={() => handleQuickChatQuery("I am a college student")}
-                  className="bg-white dark:bg-[#1c1c1e] hover:bg-gray-100 dark:hover:bg-[#2c2c2e] hover:text-orange-600 dark:hover:text-orange-400 border border-gray-200 dark:border-neutral-900 hover:border-gray-300 dark:hover:border-neutral-800 text-gray-700 dark:text-neutral-300 text-xs font-extrabold px-4.5 py-3 rounded-2xl transition-all duration-200 cursor-pointer shadow-sm"
-                >
-                  Best student scholarship
-                </button>
-                <button
-                  onClick={() => handleQuickChatQuery("I am a landholding farmer")}
-                  className="bg-white dark:bg-[#1c1c1e] hover:bg-gray-100 dark:hover:bg-[#2c2c2e] hover:text-orange-600 dark:hover:text-orange-400 border border-gray-200 dark:border-neutral-900 hover:border-gray-300 dark:hover:border-neutral-800 text-gray-700 dark:text-neutral-300 text-xs font-extrabold px-4.5 py-3 rounded-2xl transition-all duration-200 cursor-pointer shadow-sm"
-                >
-                  Farming credit support
-                </button>
-                <button
-                  onClick={() => handleQuickChatQuery("I am a female entrepreneur")}
-                  className="bg-white dark:bg-[#1c1c1e] hover:bg-gray-100 dark:hover:bg-[#2c2c2e] hover:text-orange-600 dark:hover:text-orange-400 border border-gray-200 dark:border-neutral-900 hover:border-gray-300 dark:hover:border-neutral-800 text-gray-700 dark:text-neutral-300 text-xs font-extrabold px-4.5 py-3 rounded-2xl transition-all duration-200 cursor-pointer shadow-sm"
-                >
-                  Stand-Up India limit
-                </button>
-                <button
-                  onClick={() => handleQuickChatQuery("I am looking for health benefits")}
-                  className="bg-white dark:bg-[#1c1c1e] hover:bg-gray-100 dark:hover:bg-[#2c2c2e] hover:text-orange-600 dark:hover:text-orange-400 border border-gray-200 dark:border-neutral-900 hover:border-gray-300 dark:hover:border-neutral-800 text-gray-700 dark:text-neutral-300 text-xs font-extrabold px-4.5 py-3 rounded-2xl transition-all duration-200 cursor-pointer shadow-sm"
-                >
-                  Ayushman health cover
-                </button>
+              <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-2.5 px-4">
+                {quickPrompts.map(([label, prompt]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => handleQuickChatQuery(prompt)}
+                    className="rounded-2xl border border-gray-200 bg-white px-4 py-3 text-xs font-extrabold text-gray-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600 dark:border-neutral-900 dark:bg-[#1c1c1e] dark:text-neutral-300 dark:hover:text-orange-400"
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
           )}
-
         </div>
       </div>
 
-      {/* 3. Bottom Input Box */}
-      <footer className="bg-gray-50 dark:bg-neutral-950 px-4 pb-6 pt-2 z-10">
+      <footer className="bg-gray-50 px-4 pb-6 pt-2 dark:bg-neutral-950">
         <form
           onSubmit={handleChatSubmit}
-          className="max-w-4xl mx-auto w-full flex items-center gap-3"
+          className="mx-auto flex w-full max-w-4xl items-center gap-3"
         >
-          {/* Voice Input Microphone Trigger */}
           <button
             type="button"
             onClick={startListening}
-            className={`rounded-full p-4 flex items-center justify-center transition-all duration-250 cursor-pointer border-0 shrink-0 shadow-sm ${
+            className={`flex shrink-0 items-center justify-center rounded-full border p-4 shadow-sm transition ${
               isListening
-                ? "bg-red-50 dark:bg-red-950 border border-red-500 text-red-500 animate-pulse scale-105"
-                : "bg-white hover:bg-gray-100 dark:bg-neutral-900 dark:hover:bg-neutral-850 text-orange-600 dark:text-orange-500 dark:hover:text-orange-400 border border-gray-200 dark:border-neutral-900"
+                ? "scale-105 animate-pulse border-red-500 bg-red-50 text-red-500 dark:bg-red-950"
+                : "border-gray-200 bg-white text-orange-600 hover:bg-gray-100 dark:border-neutral-800 dark:bg-neutral-900"
             }`}
-            title="Voice Search"
+            title="Voice search"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2.2}
-                d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
-              />
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M19 11a7 7 0 01-14 0m7 7v4m-4 0h8m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
             </svg>
           </button>
 
-          {/* Main search text input */}
           <input
             type="text"
             value={chatInput}
-            onChange={(e) => setChatInput(e.target.value)}
-            placeholder="Ask anything..."
-            className="flex-grow bg-white dark:bg-[#1c1c1e] border border-gray-200 dark:border-neutral-900 rounded-2xl px-5 py-4 text-sm text-gray-800 dark:text-neutral-200 placeholder-gray-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500 transition-all font-medium shadow-sm"
+            onChange={(event) => setChatInput(event.target.value)}
+            placeholder="Ask for hospitals, PGs, cafes, temples, offices..."
+            className="flex-grow rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-medium text-gray-800 shadow-sm outline-none transition focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-neutral-900 dark:bg-[#1c1c1e] dark:text-neutral-200"
           />
 
-          {/* Submit/Send button */}
           <button
             type="submit"
-            className="rounded-full p-4 bg-orange-600 hover:bg-orange-700 text-white transition-all duration-200 flex items-center justify-center cursor-pointer border-0 shadow-md hover:shadow-orange-900/35"
-            title="Send Message"
+            disabled={isTyping}
+            className="flex shrink-0 items-center justify-center rounded-full bg-orange-600 p-4 text-white shadow-md transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+            title="Send message"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2.5}
-                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-              />
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
             </svg>
           </button>
         </form>
       </footer>
-
     </section>
   );
 }
