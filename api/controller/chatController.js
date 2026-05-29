@@ -9,7 +9,7 @@ import {
   places as fetchGeoPlaces,
 } from "../services/geoservice.js";
 import { calculateTransportOptions } from "./transportController.js";
-
+import { supabaseAdmin } from "../config/supabase.js";
 const DEFAULT_LOCATION = {
   lat: 20.9374,
   lng: 77.7796,
@@ -225,12 +225,56 @@ export const sendMessage = async (req, res) => {
       });
     }
 
-    const ai = await detectAIIntent({
-      message: String(message).trim(),
-      language,
-      history: Array.isArray(history) ? history : [],
-    });
+   const rawMessage = String(message).trim();
 
+const normalized = rawMessage
+  .toLowerCase()
+  .trim()
+  .replace(/\s+/g, " ");
+
+let ai = null;
+
+let { data: faq, error: faqError } = await supabaseAdmin
+  .from("faq_queries")
+  .select("*")
+  .eq("question", normalized)
+  .maybeSingle();
+
+if (!faq) {
+  const { data: fuzzyFaq } = await supabaseAdmin
+    .from("faq_queries")
+    .select("*")
+    .ilike("question", `%${normalized}%`)
+    .limit(1)
+    .maybeSingle();
+
+  faq = fuzzyFaq;
+}
+
+if (faqError) {
+  console.error("FAQ ERROR:", faqError);
+}
+
+console.log("FAQ RESULT:", faq);
+
+if (faq) {
+  console.log("FAQ HIT:", faq.question);
+  console.log("FAQ SEARCH QUERY:", faq.search_query);
+
+  ai = {
+    intent: "location_search",
+    category: faq.category || "service",
+    location: faq.search_query,
+    query: faq.search_query,
+  };
+}
+if (!ai) {
+  ai = await detectAIIntent({
+    message: rawMessage,
+    language,
+    history: Array.isArray(history) ? history : [],
+  });
+}
     if (ai.intent === "location_search") {
       const locationResult = await searchNearbyPlaces({
         intent: ai,
