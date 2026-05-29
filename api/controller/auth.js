@@ -10,7 +10,7 @@ export const profilePayload = (authUser, overrides = {}) => {
     id: authUser.id,
     email: authUser.email ?? overrides.email ?? null,
     full_name: overrides.full_name ?? overrides.name ?? metadata.full_name ?? metadata.name ?? "",
-    phone_number: overrides.phone_number ?? overrides.phone ?? metadata.phone_number ?? "",
+    phone_number: overrides.phone_number ?? overrides.phone ?? overrides.mobile ?? metadata.phone_number ?? "",
     language_preference: overrides.language_preference ?? overrides.languagePreference ?? "en",
     is_anonymous: overrides.is_anonymous ?? overrides.isAnonymous ?? authUser.is_anonymous ?? false,
     is_verified: overrides.is_verified ?? overrides.isVerified ?? Boolean(authUser.email_confirmed_at),
@@ -18,6 +18,8 @@ export const profilePayload = (authUser, overrides = {}) => {
       overrides.role ??
       (overrides.is_anonymous || overrides.isAnonymous || authUser.is_anonymous ? "guest" : "user"),
     avatar_url: overrides.avatar_url ?? metadata.avatar_url ?? null,
+    bio: overrides.bio ?? overrides.category ?? metadata.bio ?? "Student",
+    state: overrides.state ?? metadata.state ?? "Maharashtra",
   };
 };
 
@@ -37,6 +39,8 @@ export const upsertUserProfile = async (authUser, overrides = {}) => {
 
 export const hydrateUserBusiness = async (user) => {
   if (!user) return null;
+  user.name = user.full_name || "";
+  user.mobile = user.phone_number || "";
   user.category = user.bio || "Student";
   const { data: business } = await supabaseAdmin
     .from("businesses")

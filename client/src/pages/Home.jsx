@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import HeroSection from "../components/HeroSection";
 import StartChat from "../components/StartChat";
+import TransportWidget from "../components/TransportWidget";
 import {
   fetchHospitals,
   fetchFood,
@@ -523,6 +524,7 @@ function Home({
   return (
     <section className="bg-gray-50 dark:bg-neutral-950 min-h-screen py-10 transition-colors duration-300">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
+
         {/* Explore Amravati Section */}
         <div className="space-y-6">
           <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
@@ -578,8 +580,8 @@ function Home({
             </button>
           </div>
 
-          {/* Categories Grid (Hospitals, Food, Events, Businesses, Govt) */}
-          <div className="grid grid-cols-5 gap-2 sm:gap-4">
+          {/* Categories Grid (Hospitals, Food, Events, Businesses, Govt, Transport) */}
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-4">
             {[
               {
                 id: "hospitals",
@@ -676,6 +678,25 @@ function Home({
                   </svg>
                 ),
               },
+              {
+                id: "transportation",
+                label: "Transport",
+                icon: (
+                  <svg
+                    className="w-6 h-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+                    />
+                  </svg>
+                ),
+              },
             ].map((cat) => {
               const isActive = activeExploreCategory === cat.id;
               return (
@@ -718,10 +739,33 @@ function Home({
         {/* Directory Results Panel */}
         {activeExploreCategory && (
           <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl p-5 sm:p-6 shadow-xl animate-fadeIn space-y-6">
-            {/* Header info */}
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-neutral-800/60 pb-4">
-              <div className="flex items-center space-x-3">
-                <span className="text-lg sm:text-xl font-black text-gray-900 dark:text-white capitalize">
+            {activeExploreCategory === "transportation" ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-gray-100 dark:border-neutral-800/60 pb-4">
+                  <div className="flex items-center space-x-3">
+                    <span className="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
+                      Smart Transportation Search
+                    </span>
+                    <span className="text-xs bg-orange-500/10 text-orange-650 dark:text-orange-400 px-2.5 py-0.5 rounded-full font-bold">
+                      Hyperlocal
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setActiveExploreCategory(null)}
+                    className="text-xs font-black text-orange-650 dark:text-orange-400 hover:underline cursor-pointer flex items-center space-x-1 border-0 bg-transparent"
+                  >
+                    <span>Close</span>
+                    <span>✕</span>
+                  </button>
+                </div>
+                <TransportWidget />
+              </div>
+            ) : (
+              <>
+                {/* Header info */}
+                <div className="flex items-center justify-between border-b border-gray-100 dark:border-neutral-800/60 pb-4">
+                  <div className="flex items-center space-x-3">
+                    <span className="text-lg sm:text-xl font-black text-gray-900 dark:text-white capitalize">
                   {activeExploreCategory === "govt"
                     ? "Government Resources"
                     : `${activeExploreCategory} Directory`}
@@ -974,6 +1018,8 @@ function Home({
                   </div>
                 )}
               </div>
+            )}
+            </>
             )}
           </div>
         )}

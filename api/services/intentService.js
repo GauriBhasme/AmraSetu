@@ -1,4 +1,5 @@
 //2. Detect intent of User from Query
+// Change keyword Intent extractor to LLM intent Extractor
 export const detectIntent = (message) => {
   const msg = message.toLowerCase();
 

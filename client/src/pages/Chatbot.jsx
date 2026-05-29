@@ -128,6 +128,7 @@ export default function Chatbot() {
         sender: "bot",
         timestamp: formatTime(),
         type: data.type,
+        transport: data.transport || null,
       };
 
       setChatMessages((previous) => [...previous, botMessage]);

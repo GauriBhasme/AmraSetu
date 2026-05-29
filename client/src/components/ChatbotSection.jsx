@@ -17,6 +17,72 @@ const displayText = (value) => {
   return String(value);
 };
 
+const renderMarkdown = (text = "", isUser = false) => {
+  if (typeof text !== "string") return text;
+  
+  const lines = text.split("\n");
+  let inList = false;
+  const elements = [];
+  
+  const parseInline = (str) => {
+    const parts = [];
+    const boldRegex = /\*\*(.*?)\*\*/g;
+    let lastIndex = 0;
+    let match;
+    
+    while ((match = boldRegex.exec(str)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(str.substring(lastIndex, match.index));
+      }
+      parts.push(
+        <strong key={match.index} className={isUser ? "font-extrabold" : "font-extrabold text-orange-600 dark:text-orange-400"}>
+          {match[1]}
+        </strong>
+      );
+      lastIndex = boldRegex.lastIndex;
+    }
+    
+    if (lastIndex < str.length) {
+      parts.push(str.substring(lastIndex));
+    }
+    
+    return parts.length > 0 ? parts : str;
+  };
+  
+  lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    const isBullet = /^[*\-●]\s+(.*)/.test(trimmed);
+    const bulletMatch = trimmed.match(/^[*\-●]\s+(.*)/);
+    
+    if (isBullet) {
+      if (!inList) {
+        inList = true;
+      }
+      elements.push(
+        <li key={`li-${index}`} className="ml-4 list-disc pl-1 my-1 leading-relaxed">
+          {parseInline(bulletMatch[1])}
+        </li>
+      );
+    } else {
+      if (inList) {
+        inList = false;
+      }
+      
+      if (trimmed === "") {
+        elements.push(<div key={`br-${index}`} className="h-2" />);
+      } else {
+        elements.push(
+          <p key={`p-${index}`} className="my-1 leading-relaxed">
+            {parseInline(line)}
+          </p>
+        );
+      }
+    }
+  });
+  
+  return <div className="space-y-0.5">{elements}</div>;
+};
+
 const formatCategory = (value) =>
   displayText(value || "Service")
     .replace(/[._-]/g, " ")
@@ -144,10 +210,64 @@ function ChatbotSection({
                         : "rounded-tl-none border border-gray-200 bg-white leading-relaxed text-gray-800 dark:border-neutral-900 dark:bg-[#1c1c1e] dark:text-[#f2f2f7]"
                     }`}
                   >
-                    <p className="whitespace-pre-line leading-relaxed">
-                      {displayText(msg.text)}
-                    </p>
+                      {renderMarkdown(displayText(msg.text), msg.sender === "user")}
                   </div>
+
+                  {msg.type === "transport_search" && msg.transport && (
+                    <div className="mt-3 bg-gray-50/70 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-2xl p-4 space-y-3 shadow-inner">
+                      <div className="flex items-center justify-between border-b border-gray-200 dark:border-neutral-800 pb-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-orange-500">
+                          Travel Options Found
+                        </span>
+                        <span className="text-[10px] font-bold text-gray-400 dark:text-neutral-500">
+                          Distance: {msg.transport.distanceKm} km
+                        </span>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        {msg.transport.options.slice(0, 3).map((opt) => (
+                          <div key={opt.type} className="flex items-center justify-between text-xs bg-white dark:bg-neutral-950 p-2.5 rounded-xl border border-gray-150/30 dark:border-neutral-850/30">
+                            <div className="flex items-center space-x-2">
+                              <span className="text-md">{opt.icon}</span>
+                              <div>
+                                <span className="font-extrabold text-gray-800 dark:text-neutral-200">{opt.type}</span>
+                                {opt.tag && (
+                                  <span className="ml-1.5 px-1 py-0.5 bg-orange-500/10 text-orange-500 rounded text-[7px] font-black uppercase">
+                                    {opt.tag.split(" ")[0]}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <span className="font-black text-gray-900 dark:text-white block">
+                                {opt.type === "Walking" ? "Free" : `₹${opt.estimatedCostMin}`}
+                              </span>
+                              <span className="text-[9px] font-semibold text-gray-400 dark:text-neutral-500">
+                                ⏱ {opt.estimatedTime}m
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          const fromParam = msg.transport.from ? `from=${encodeURIComponent(msg.transport.from)}` : "";
+                          const toParam = `to=${encodeURIComponent(msg.transport.to)}`;
+                          const fromCoordsParam = msg.transport.fromCoords 
+                            ? `fromLat=${msg.transport.fromCoords.lat}&fromLng=${msg.transport.fromCoords.lng}` 
+                            : "";
+                          
+                          const params = [fromParam, toParam, fromCoordsParam].filter(Boolean).join("&");
+                          navigate(`/transportation?${params}`);
+                        }}
+                        className="w-full py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-black rounded-xl hover:from-orange-600 hover:to-amber-600 transition shadow cursor-pointer text-center border-0"
+                      >
+                        Compare All Options & Open Map
+                      </button>
+                    </div>
+                  )}
+
                   <span
                     className={`block px-2 text-[10px] font-medium text-gray-400 ${
                       msg.sender === "user" ? "text-right" : "text-left"

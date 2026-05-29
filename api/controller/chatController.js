@@ -1,11 +1,14 @@
 import {
   answerGeneralQuestion,
+  answerSchemeQuery,
+  answerOfficeQuery,
   detectAIIntent,
 } from "../services/aiService.js";
 import {
   geocode,
   places as fetchGeoPlaces,
 } from "../services/geoservice.js";
+import { calculateTransportOptions } from "./transportController.js";
 
 const DEFAULT_LOCATION = {
   lat: 20.9374,
@@ -251,6 +254,67 @@ export const sendMessage = async (req, res) => {
         intent: ai,
         reply,
         places: [],
+      });
+    }
+
+    if (ai.intent === "scheme_search") {
+      const reply = await answerSchemeQuery({
+        message: String(message).trim(),
+        language,
+        history: Array.isArray(history) ? history : [],
+      });
+
+      return res.status(200).json({
+        success: true,
+        type: "scheme_search",
+        intent: ai,
+        reply,
+        places: [],
+      });
+    }
+
+    if (ai.intent === "office_search") {
+      const reply = await answerOfficeQuery({
+        message: String(message).trim(),
+        language,
+        history: Array.isArray(history) ? history : [],
+      });
+
+      return res.status(200).json({
+        success: true,
+        type: "office_search",
+        intent: ai,
+        reply,
+        places: [],
+      });
+    }
+
+    if (ai.intent === "transport_search") {
+      const fromParam = ai.from || null;
+      const toParam = ai.to || null;
+
+      const transportResult = await calculateTransportOptions({
+        from: fromParam,
+        to: toParam,
+        fromLat: fromParam ? null : lat,
+        fromLng: fromParam ? null : lng,
+      });
+
+      let reply = `Here are the travel options to get to **${transportResult.to}**:\n\n`;
+      transportResult.options.forEach(opt => {
+        const costStr = opt.type === "Walking" ? "Free" : `₹${opt.estimatedCostMin} - ₹${opt.estimatedCostMax}`;
+        const tagStr = opt.tag ? ` *(${opt.tag})*` : "";
+        reply += `${opt.icon} **${opt.type}**: ${costStr} | ⏱ ${opt.estimatedTime} mins${tagStr}\n`;
+      });
+      reply += `\n💡 *Practical Suggestion*: ${transportResult.contextualTips[0]}`;
+
+      return res.status(200).json({
+        success: true,
+        type: "transport_search",
+        intent: ai,
+        reply,
+        places: [],
+        transport: transportResult,
       });
     }
 

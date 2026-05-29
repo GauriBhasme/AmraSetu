@@ -46,7 +46,8 @@ export const extractEntities = (message) => {
     "yojana",
     "government",
     "office",
-    "pension"
+    "pension",
+    "goverment benefit"
   ];
 
   const eventKeywords = [

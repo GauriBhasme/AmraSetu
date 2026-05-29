@@ -5,6 +5,7 @@ import resourceRouter from "./routes/resources.js";
 import chatRouter from "./routes/chatRoutes.js";
 import officesRoutes from "./routes/offices.js";
 import geoRoutes from "./routes/geoRoutes.js";
+import transportRouter from "./routes/transportRoutes.js";
 
 
 const app = express();
@@ -46,6 +47,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api/offices", officesRoutes);
 app.use("/api/geo", geoRoutes);
+app.use("/api/transport", transportRouter);
 app.use("/api", resourceRouter);
 
 app.use("/api", (_req, res) => {

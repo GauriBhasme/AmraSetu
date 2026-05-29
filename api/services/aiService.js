@@ -1,5 +1,6 @@
 import Groq from "groq-sdk";
 import axios from "axios";
+import { supabaseAdmin } from "../config/supabase.js";
 
 const MODEL_INSTRUCTION = `
 You are AmraSathi, the AI assistant for AmraSetu.
@@ -14,8 +15,9 @@ Choose exactly one intent:
 - "location_search": user wants cards/results for non-government places or
   services such as hospitals, cafes, parks, rooms, PGs, temples, colleges,
   banks, shops, hotels, ATMs, etc.
+- "transport_search": user asks how to travel/go/commute between two locations, or asks for transport fares/routes/options (e.g. "How to go from Rajapeth to Rajkamal?", "I want to go to Rajkamal", "shared auto rates to railway station", "how can I go to Badnera from here").
 - "chat": user asks for information/advice/current facts/weather/news/costs
-  or anything that does not require Supabase office/scheme data or place cards.
+  or anything that does not require Supabase office/scheme data, place cards, or transport search.
 
 For schemes return:
 {
@@ -27,6 +29,14 @@ For government offices return:
 {
   "intent": "office_search",
   "query": "collector office"
+}
+
+For transport search return:
+{
+  "intent": "transport_search",
+  "from": "Rajapeth",
+  "to": "Rajkamal",
+  "priority": "cheap" // optional: "cheap", "fast", or null
 }
 
 When the user wants you to FIND, SHOW, LIST, MAP, CALL, or get NEARBY
@@ -81,10 +91,22 @@ Response:
   "location": "Gadge Nagar"
 }
 
-User: "how much does a cafe coffee cost"
+User: "how can i go to rajkamal cheaply"
 Response:
 {
-  "intent": "chat"
+  "intent": "transport_search",
+  "from": null,
+  "to": "Rajkamal",
+  "priority": "cheap"
+}
+
+User: "rajapeth to railway station route"
+Response:
+{
+  "intent": "transport_search",
+  "from": "Rajapeth",
+  "to": "Railway Station",
+  "priority": null
 }
 
 User: "best cafe nearby"
@@ -200,14 +222,54 @@ const normalizeIntent = (raw) => {
     };
   }
 
+  if (result.intent === "transport_search") {
+    return {
+      intent: "transport_search",
+      from:
+        result.from === undefined ||
+        result.from === null ||
+        String(result.from).trim().toLowerCase() === "null"
+          ? null
+          : String(result.from).trim(),
+      to:
+        result.to === undefined ||
+        result.to === null ||
+        String(result.to).trim().toLowerCase() === "null"
+          ? null
+          : String(result.to).trim(),
+      priority:
+        result.priority === undefined ||
+        result.priority === null ||
+        String(result.priority).trim().toLowerCase() === "null"
+          ? null
+          : String(result.priority).trim().toLowerCase(),
+    };
+  }
+
   return {
     intent: "chat",
     reply: typeof result.reply === "string" ? result.reply : "",
   };
 };
 
+//IF LLM Fails to find intent the Regex is Used
 const inferLocalIntent = (message = "") => {
   const text = String(message).toLowerCase();
+  
+  // Transport intent detection
+  const hasTravelKeyword = /\b(go to|travel|commute|route|fare|bus|auto|cab|taxi|reach|walk|price to|how can i go|how to reach|how can i reach)\b/.test(text);
+  const toMatch = text.match(/\b(?:to|reach|for|at)\s+([a-z\s]+?)(?:\?|$|,|\.)/i);
+  const fromMatch = text.match(/\b(?:from|starting from|at)\s+([a-z\s]+?)\s+(?:to|reach)\b/i);
+
+  if (hasTravelKeyword && (toMatch || text.includes("rajkamal") || text.includes("rajapeth") || text.includes("station") || text.includes("badnera"))) {
+    return {
+      intent: "transport_search",
+      from: fromMatch?.[1]?.trim() || null,
+      to: toMatch?.[1]?.trim() || (text.includes("rajkamal") ? "Rajkamal" : (text.includes("rajapeth") ? "Rajapeth" : (text.includes("station") ? "Amravati Railway Station" : null))),
+      priority: text.includes("cheap") ? "cheap" : (text.includes("fast") ? "fast" : null)
+    };
+  }
+
   const findIntent = /\b(find|show|list|near|nearby|around|map|call|search|best)\b/.test(text);
   const locationMatch = text.match(/\b(?:in|near|around|at)\s+([a-z\s]+?)(?:\?|$|,|\.)/i);
   const categoryRules = [
@@ -259,7 +321,7 @@ export async function detectAIIntent({
   history = [],
 }) {
   const compactHistory = history
-    .slice(-8)
+    .slice(-8) //Passing 8 items in history
     .map((msg) => ({
       sender: msg.sender,
       text:
@@ -322,7 +384,7 @@ export async function detectAIIntent({
     if (!groqApiKey) {
       return normalizeIntent(inferLocalIntent(message));
     }
-
+//IF gemini Fails
     try {
       const client = new Groq({ apiKey: groqApiKey });
       const response = await client.chat.completions.create({
@@ -378,13 +440,13 @@ ${message}
 `;
 };
 
-export async function answerGeneralQuestion({
-  message,
+async function callGeminiOrFallback({
+  prompt,
   language = "English",
-  history = [],
+  systemPrompt,
+  useSearch = false,
+  retries = 1,
 }) {
-  const prompt = buildAnswerPrompt({ message, language, history });
-
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -393,26 +455,33 @@ export async function answerGeneralQuestion({
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
-    const response = await axios.post(
-      url,
-      {
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: prompt }],
-          },
-        ],
-        tools: [{ google_search: {} }],
-        generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 900,
+    const requestBody = {
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: prompt }],
         },
+      ],
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 900,
       },
-      {
-        headers: { "Content-Type": "application/json" },
-        timeout: 15000,
-      }
-    );
+    };
+
+    if (useSearch) {
+      requestBody.tools = [{ google_search: {} }];
+    }
+
+    if (systemPrompt) {
+      requestBody.system_instruction = {
+        parts: [{ text: systemPrompt }],
+      };
+    }
+
+    const response = await axios.post(url, requestBody, {
+      headers: { "Content-Type": "application/json" },
+      timeout: 15000,
+    });
 
     const text =
       response.data?.candidates?.[0]?.content?.parts
@@ -421,19 +490,26 @@ export async function answerGeneralQuestion({
         .trim() || "";
 
     if (!text) {
-      throw new Error("Empty Gemini answer");
+      throw new Error("Empty Gemini response");
     }
 
     return text;
   } catch (geminiError) {
+    const isRateLimit = geminiError?.response?.status === 429 || String(geminiError.message).includes("429");
+    if (isRateLimit && retries > 0) {
+      console.warn(`Gemini 429 Rate Limit hit. Retrying in 1.5s... (${retries} left)`);
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      return callGeminiOrFallback({ prompt, language, systemPrompt, useSearch, retries: retries - 1 });
+    }
+
     console.error(
-      "Gemini grounded answer error:",
+      "Gemini error, falling back to Groq Llama:",
       geminiError?.response?.data || geminiError.message
     );
 
     const groqApiKey = process.env.GROQ_API_KEY;
     if (!groqApiKey) {
-      return fallbackChatAnswer({ message, language });
+      return fallbackChatAnswer({ message: prompt, language });
     }
 
     try {
@@ -445,8 +521,7 @@ export async function answerGeneralQuestion({
         messages: [
           {
             role: "system",
-            content:
-              "Answer helpfully. You do not have live web access in this fallback, so clearly say when live/current data may need verification.",
+            content: `Answer helpfully and directly in the requested language (${language}). ${systemPrompt || ""}. You do not have live web access in this fallback, so clearly say when live/current data may need verification.`,
           },
           {
             role: "user",
@@ -463,8 +538,189 @@ export async function answerGeneralQuestion({
       return text;
     } catch (groqError) {
       console.error("Groq answer error:", groqError?.response?.data || groqError.message);
-      return fallbackChatAnswer({ message, language });
+      return fallbackChatAnswer({ message: prompt, language });
     }
+  }
+}
+
+export async function answerGeneralQuestion({
+  message,
+  language = "English",
+  history = [],
+}) {
+  const prompt = buildAnswerPrompt({ message, language, history });
+  return callGeminiOrFallback({
+    prompt,
+    language,
+    useSearch: true,
+    systemPrompt: `You are AmraSathi, a helpful local AI assistant for AmraSetu. Answer the user's question directly and helpfully in ${language}.`,
+  });
+}
+
+const filterSchemes = (schemes, message = "") => {
+  const text = message.toLowerCase();
+  
+  const matches = schemes.filter(s => {
+    const name = (s["Scheme Name"] || "").toLowerCase();
+    const category = (s["Assigned Category"] || "").toLowerCase();
+    const eligibility = (s["Eligibility Criteria"] || "").toLowerCase();
+    const benefits = (s["Benefits of Scheme"] || "").toLowerCase();
+    
+    return name.includes(text) || 
+           category.includes(text) || 
+           eligibility.includes(text) || 
+           benefits.includes(text) ||
+           (text.includes("mother") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("mother") || eligibility.includes("lady") || eligibility.includes("female") || eligibility.includes("vayoshri") || eligibility.includes("senior"))) ||
+           (text.includes("आई") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("mother") || eligibility.includes("lady") || eligibility.includes("female") || eligibility.includes("vayoshri") || eligibility.includes("senior"))) ||
+           (text.includes("woman") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("lady") || eligibility.includes("female"))) ||
+           (text.includes("women") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("lady") || eligibility.includes("female"))) ||
+           (text.includes("farmer") && (category.includes("farmer") || name.includes("kisan") || eligibility.includes("farmer") || eligibility.includes("kisan"))) ||
+           (text.includes("शेतकरी") && (category.includes("farmer") || name.includes("kisan") || eligibility.includes("farmer") || eligibility.includes("kisan"))) ||
+           (text.includes("student") && (category.includes("student") || eligibility.includes("student") || eligibility.includes("class"))) ||
+           (text.includes("विद्यार्थी") && (category.includes("student") || eligibility.includes("student") || eligibility.includes("class")));
+  });
+  
+  if (matches.length === 0) {
+    return schemes.slice(0, 10);
+  }
+  
+  return matches.slice(0, 12);
+};
+
+const filterOffices = (offices, message = "") => {
+  const text = message.toLowerCase();
+  
+  const matches = offices.filter(o => {
+    const name = (o["Office Name"] || "").toLowerCase();
+    const department = (o["Department Name"] || "").toLowerCase();
+    const services = (o["Services Provided"] || "").toLowerCase();
+    
+    return name.includes(text) || 
+           department.includes(text) || 
+           services.includes(text);
+  });
+  
+  if (matches.length === 0) {
+    return offices.slice(0, 10);
+  }
+  
+  return matches.slice(0, 12);
+};
+
+export async function answerSchemeQuery({
+  message,
+  language = "English",
+  history = [],
+}) {
+  try {
+    const { data: schemes, error } = await supabaseAdmin
+      .from("schemes")
+      .select("*");
+
+    if (error) throw error;
+
+    const filtered = filterSchemes(schemes, message);
+
+    const schemesDataStr = filtered
+      .map((s) => {
+        return `Scheme Name: ${s["Scheme Name"]}
+Category: ${s["Assigned Category"]}
+Type: ${s["Scheme Type"]}
+Eligibility: ${s["Eligibility Criteria"]}
+Benefits: ${s["Benefits of Scheme"]}
+Documents: ${s["Required Documents"]}
+Process: ${s["Application Process"]}
+Link: ${s["Official Website Link"]}
+Office: ${s["Related offices"]}\n---`;
+      })
+      .join("\n");
+
+    const prompt = `
+You are AmraSathi for AmraSetu, an intelligent government schemes advisor.
+
+Database of Available Local Schemes (matching search terms):
+${schemesDataStr}
+
+Instructions:
+1. First, check if any schemes in the "Database of Available Local Schemes" above are relevant to the user's query. Suggest those first.
+2. If the user is asking about a scheme, category, or eligibility that is NOT covered by the local database above, use your Google Search grounding tool to search for matching schemes in Maharashtra/India.
+3. Clearly distinguish between local portal schemes (which are in the database) and external schemes (which you found via Google Search).
+4. If details are missing to confirm eligibility (e.g., age, income, caste, student status), list candidate schemes and ask the user clarification questions to help them find the perfect match.
+
+Recent chat history:
+${history.slice(-6).map((msg) => `${msg.sender}: ${msg.text}`).join("\n") || "None"}
+
+User question:
+${message}
+`;
+
+    return callGeminiOrFallback({
+      prompt,
+      language,
+      useSearch: true,
+      systemPrompt: `You are an intelligent government schemes advisor for AmraSetu. Answer the user's question directly and helpfully in ${language} using the provided database and Google Search fallback.`,
+    });
+  } catch (error) {
+    console.error("Error in answerSchemeQuery:", error);
+    return fallbackChatAnswer({ message, language });
+  }
+}
+
+export async function answerOfficeQuery({
+  message,
+  language = "English",
+  history = [],
+}) {
+  try {
+    const { data: offices, error } = await supabaseAdmin
+      .from("offices")
+      .select("*");
+
+    if (error) throw error;
+
+    const filtered = filterOffices(offices, message);
+
+    const officesDataStr = filtered
+      .map((o) => {
+        return `Office Name: ${o["Office Name"]}
+Department: ${o["Department Name"]}
+Category: ${o["Assigned Category"]}
+Type: ${o["Office Type"]}
+Address: ${o["Address"]}
+Contact: ${o["Contact Number"]}
+Hours: ${o["Working Hours"]}
+Services: ${o["Services Provided"]}
+Maps: ${o["Google Maps Link"]}\n---`;
+      })
+      .join("\n");
+
+    const prompt = `
+You are AmraSathi for AmraSetu, a helpful government offices advisor.
+
+Database of Available Local Offices (matching search terms):
+${officesDataStr}
+
+Instructions:
+1. First, check if the requested office or department is in the "Database of Available Local Offices" above. If yes, provide its details.
+2. If the requested office/details are NOT in the local database, use your Google Search grounding tool to search for the office address, contact details, timings, or services in Amravati.
+3. Clearly note if the details are from the local database or if they were fetched from the web.
+
+Recent chat history:
+${history.slice(-6).map((msg) => `${msg.sender}: ${msg.text}`).join("\n") || "None"}
+
+User question:
+${message}
+`;
+
+    return callGeminiOrFallback({
+      prompt,
+      language,
+      useSearch: true,
+      systemPrompt: `You are a helpful government offices advisor for AmraSetu. Answer the user's question directly and helpfully in ${language} using the provided database and Google Search fallback.`,
+    });
+  } catch (error) {
+    console.error("Error in answerOfficeQuery:", error);
+    return fallbackChatAnswer({ message, language });
   }
 }
 

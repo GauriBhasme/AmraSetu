@@ -4,6 +4,7 @@ import { useApp } from "../context/AppContext";
 
 function Profile({
   loggedInUser,
+  setLoggedInUser,
   handleLogout,
   savedSchemeIds,
   selectedLanguage,
@@ -17,12 +18,123 @@ function Profile({
     location.state?.businessConnectedSuccess || false
   );
 
+  // Profile dynamic fetching & inline edit states
+  const [isEditing, setIsEditing] = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: loggedInUser?.name || "",
+    mobile: loggedInUser?.mobile || "",
+    category: loggedInUser?.category || "Student",
+    state: loggedInUser?.state || "Maharashtra",
+    age: loggedInUser?.age || "",
+  });
+
   // Clear success state after displaying it once
   useEffect(() => {
     if (location.state?.businessConnectedSuccess) {
       window.history.replaceState({}, document.title);
     }
   }, [location]);
+
+  // Dynamic Profile Fetching on Mount
+  useEffect(() => {
+    if (!loggedInUser || loggedInUser.isGuest) return;
+
+    const fetchProfile = async () => {
+      setProfileLoading(true);
+      const token = localStorage.getItem("amrasetu_token");
+      const API_URL = import.meta.env.VITE_API_URL || "/api";
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        });
+        const data = await response.json();
+        if (response.ok && data.user) {
+          const profile = data.user;
+          profile.name = profile.full_name || profile.name || "";
+          profile.mobile = profile.phone_number || profile.mobile || "";
+          profile.category = profile.bio || profile.category || "Student";
+          profile.isGuest = profile.role === 'guest' || profile.is_anonymous || profile.isGuest || false;
+          
+          setLoggedInUser(profile);
+          localStorage.setItem("amrasetu_user", JSON.stringify(profile));
+        }
+      } catch (err) {
+        console.error("Error fetching dynamic profile:", err);
+      } finally {
+        setProfileLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  // Form actions
+  const startEditing = () => {
+    setEditForm({
+      name: loggedInUser?.name || "",
+      mobile: loggedInUser?.mobile || "",
+      category: loggedInUser?.category || "Student",
+      state: loggedInUser?.state || "Maharashtra",
+      age: loggedInUser?.age || "",
+    });
+    setSaveError(null);
+    setIsEditing(true);
+  };
+
+  const cancelEditing = () => {
+    setIsEditing(false);
+    setSaveError(null);
+  };
+
+  const handleSaveProfile = async () => {
+    setSaveLoading(true);
+    setSaveError(null);
+    const token = localStorage.getItem("amrasetu_token");
+    const API_URL = import.meta.env.VITE_API_URL || "/api";
+    try {
+      const response = await fetch(`${API_URL}/auth/profile`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: editForm.name,
+          mobile: editForm.mobile,
+          category: editForm.category,
+          state: editForm.state,
+          age: editForm.age,
+        })
+      });
+      const data = await response.json();
+      if (response.ok && data.user) {
+        const updatedUser = data.user;
+        updatedUser.name = updatedUser.full_name || updatedUser.name || "";
+        updatedUser.mobile = updatedUser.phone_number || updatedUser.mobile || "";
+        updatedUser.category = updatedUser.bio || updatedUser.category || "Student";
+        updatedUser.isGuest = updatedUser.role === 'guest' || updatedUser.is_anonymous || updatedUser.isGuest || false;
+        
+        // Preserve age local-only state
+        updatedUser.age = editForm.age || updatedUser.age || "";
+
+        setLoggedInUser(updatedUser);
+        localStorage.setItem("amrasetu_user", JSON.stringify(updatedUser));
+        setIsEditing(false);
+      } else {
+        setSaveError(data.message || "Failed to update profile details");
+      }
+    } catch (err) {
+      console.error("Error saving profile details:", err);
+      setSaveError("Connection error while saving profile");
+    } finally {
+      setSaveLoading(false);
+    }
+  };
 
   // Mock Saved Places (12 places in Amravati)
   const savedPlaces = [
@@ -92,7 +204,7 @@ function Profile({
       <section className="bg-gray-50 dark:bg-neutral-950 min-h-screen py-16 flex items-center justify-center transition-colors duration-300">
         <div className="max-w-md w-full bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-3xl p-8 shadow-2xl text-center">
           <div className="bg-orange-50 dark:bg-neutral-850 p-4 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
-            <svg className="w-8 h-8 text-orange-600 dark:text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-8 h-8 text-orange-650 dark:text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v3m0-3h3m-3 0H9m12-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
@@ -180,7 +292,7 @@ function Profile({
               onClick={() => setShowSuccessBanner(false)}
               className="text-gray-400 hover:text-gray-600 dark:hover:text-neutral-250 p-1 bg-gray-100 dark:bg-neutral-800 rounded-full cursor-pointer transition-colors border-0"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-4 h-4 text-gray-405" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -192,6 +304,19 @@ function Profile({
           {/* Subtle glow background */}
           <div className="absolute -top-12 -left-12 w-40 h-40 bg-orange-600/10 dark:bg-orange-500/5 rounded-full blur-3xl pointer-events-none"></div>
           <div className="absolute -bottom-12 -right-12 w-40 h-40 bg-emerald-600/10 dark:bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+          {/* Edit Profile Button (Visible only when NOT editing) */}
+          {!isEditing && (
+            <button
+              onClick={startEditing}
+              className="absolute top-4 right-4 p-2 bg-gray-100 hover:bg-orange-50 dark:bg-neutral-850 dark:hover:bg-orange-950/20 text-gray-500 hover:text-orange-655 dark:text-neutral-400 dark:hover:text-orange-400 rounded-xl transition duration-200 cursor-pointer border-0 flex items-center justify-center"
+              title="Edit Profile"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </button>
+          )}
 
           {/* User Avatar with Verification Badge */}
           <div className="relative group">
@@ -208,44 +333,141 @@ function Profile({
             </div>
           </div>
 
-          <h2 className="text-3xl font-black text-gray-900 dark:text-white mt-4 tracking-tight">
-            {loggedInUser.name}
-          </h2>
-          <p className="text-sm font-semibold text-gray-500 dark:text-neutral-400 mt-1 uppercase tracking-wider flex items-center space-x-1.5">
-            <span>Verified Citizen</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span>State of {loggedInUser.state}</span>
-          </p>
+          {/* Dynamic Editing Form or Info Display */}
+          {isEditing ? (
+            <div className="w-full max-w-md mt-6 space-y-4 text-left relative z-10">
+              {saveError && (
+                <div className="bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-455 p-3 rounded-xl text-xs font-bold mb-2">
+                  ⚠️ {saveError}
+                </div>
+              )}
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">Full Name</label>
+                  <input
+                    type="text"
+                    value={editForm.name}
+                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 rounded-xl text-gray-900 dark:text-white focus:outline-none focus:border-orange-500 text-sm font-semibold transition"
+                    placeholder="Enter your name"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">State of Residence</label>
+                  <input
+                    type="text"
+                    value={editForm.state}
+                    onChange={(e) => setEditForm({ ...editForm, state: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 rounded-xl text-gray-900 dark:text-white focus:outline-none focus:border-orange-500 text-sm font-semibold transition"
+                    placeholder="Enter state"
+                  />
+                </div>
+              </div>
 
-          {/* Trust Score Badge */}
-          <div className="bg-orange-50 dark:bg-neutral-800/80 border border-orange-100 dark:border-neutral-800 rounded-full px-5 py-2.5 flex items-center space-x-2 mt-4 shadow-sm">
-            <svg className="w-5 h-5 text-orange-600 dark:text-orange-500" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M2.166 4.9L10 1.154l7.834 3.746a1 1 0 01.532.89v4.298c0 4.195-2.065 8.11-5.5 10.426l-.866.584a1 1 0 01-1.134 0l-.866-.584C4.232 18.04 2.166 14.126 2.166 9.932V5.79a1 1 0 01.532-.89zM10 3.2L3.834 6.148v3.784c0 3.396 1.637 6.559 4.364 8.487l1.802 1.218 1.802-1.218c2.727-1.928 4.364-5.091 4.364-8.487V6.148L10 3.2z" clipRule="evenodd" />
-            </svg>
-            <span className="text-sm font-bold text-gray-800 dark:text-neutral-200">
-              Trust Score: <span className="text-orange-600 dark:text-orange-400">95/100</span>
-            </span>
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">Category</label>
+                  <select
+                    value={editForm.category}
+                    onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 rounded-xl text-gray-900 dark:text-white focus:outline-none focus:border-orange-500 text-sm font-semibold transition"
+                  >
+                    <option value="Student">Student</option>
+                    <option value="Farmer">Farmer</option>
+                    <option value="Business Owner">Business Owner</option>
+                    <option value="Senior Citizen">Senior Citizen</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">Mobile Number</label>
+                  <input
+                    type="text"
+                    value={editForm.mobile}
+                    onChange={(e) => setEditForm({ ...editForm, mobile: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 rounded-xl text-gray-900 dark:text-white focus:outline-none focus:border-orange-500 text-sm font-semibold transition"
+                    placeholder="Mobile number"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">Age (Years)</label>
+                  <input
+                    type="number"
+                    value={editForm.age}
+                    onChange={(e) => setEditForm({ ...editForm, age: e.target.value })}
+                    className="w-full px-4 py-2 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-neutral-800 rounded-xl text-gray-900 dark:text-white focus:outline-none focus:border-orange-500 text-sm font-semibold transition"
+                    placeholder="Age"
+                  />
+                </div>
+              </div>
 
-          {/* Mini Metadata Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full mt-8 pt-6 border-t border-gray-100 dark:border-neutral-800/60">
-            <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50">
-              <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider">Category</span>
-              <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5">{loggedInUser.category}</p>
+              <div className="flex justify-center space-x-3 pt-4 border-t border-gray-100 dark:border-neutral-800/60">
+                <button
+                  onClick={handleSaveProfile}
+                  disabled={saveLoading}
+                  className="px-6 py-2.5 bg-orange-650 hover:bg-orange-700 disabled:bg-orange-400 text-white font-extrabold text-sm rounded-xl shadow-md transition cursor-pointer flex items-center space-x-2 border-0"
+                >
+                  {saveLoading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <span>Save Changes</span>
+                  )}
+                </button>
+                <button
+                  onClick={cancelEditing}
+                  disabled={saveLoading}
+                  className="px-6 py-2.5 bg-gray-150 hover:bg-gray-200 dark:bg-neutral-800 dark:hover:bg-neutral-750 text-gray-700 dark:text-neutral-350 font-bold text-sm rounded-xl transition cursor-pointer border-0"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
-            <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50">
-              <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider">Mobile</span>
-              <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5">{loggedInUser.mobile || "N/A"}</p>
-            </div>
-            <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50">
-              <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider">Age</span>
-              <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5">{loggedInUser.age || "N/A"} Years</p>
-            </div>
-            <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50">
-              <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider">Email</span>
-              <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5 truncate" title={loggedInUser.email}>{loggedInUser.email.split("@")[0]}</p>
-            </div>
-          </div>
+          ) : (
+            <>
+              <h2 className="text-3xl font-black text-gray-900 dark:text-white mt-4 tracking-tight">
+                {loggedInUser.name}
+              </h2>
+              <p className="text-sm font-semibold text-gray-500 dark:text-neutral-400 mt-1 uppercase tracking-wider flex items-center space-x-1.5">
+                <span>Verified Citizen</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>State of {loggedInUser.state}</span>
+              </p>
+
+              {/* Trust Score Badge */}
+              <div className="bg-orange-50 dark:bg-neutral-800/80 border border-orange-100 dark:border-neutral-800 rounded-full px-5 py-2.5 flex items-center space-x-2 mt-4 shadow-sm">
+                <svg className="w-5 h-5 text-orange-600 dark:text-orange-500" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M2.166 4.9L10 1.154l7.834 3.746a1 1 0 01.532.89v4.298c0 4.195-2.065 8.11-5.5 10.426l-.866.584a1 1 0 01-1.134 0l-.866-.584C4.232 18.04 2.166 14.126 2.166 9.932V5.79a1 1 0 01.532-.89zM10 3.2L3.834 6.148v3.784c0 3.396 1.637 6.559 4.364 8.487l1.802 1.218 1.802-1.218c2.727-1.928 4.364-5.091 4.364-8.487V6.148L10 3.2z" clipRule="evenodd" />
+                </svg>
+                <span className="text-sm font-bold text-gray-800 dark:text-neutral-200">
+                  Trust Score: <span className="text-orange-600 dark:text-orange-400">95/100</span>
+                </span>
+              </div>
+
+              {/* Mini Metadata Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full mt-8 pt-6 border-t border-gray-100 dark:border-neutral-800/60">
+                <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50 text-center">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">Category</span>
+                  <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5">{loggedInUser.category}</p>
+                </div>
+                <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50 text-center">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">Mobile</span>
+                  <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5">{loggedInUser.mobile || "N/A"}</p>
+                </div>
+                <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50 text-center">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block">Age</span>
+                  <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5">{loggedInUser.age ? `${loggedInUser.age} Years` : "N/A"}</p>
+                </div>
+                <div className="p-3 bg-gray-50/50 dark:bg-neutral-950/40 rounded-2xl border border-gray-150/45 dark:border-neutral-850/50 text-center">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-neutral-500 tracking-wider block font-medium">Email</span>
+                  <p className="text-sm font-extrabold text-gray-800 dark:text-neutral-200 mt-0.5 truncate" title={loggedInUser.email}>{loggedInUser.email?.split("@")[0] || ""}</p>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* My Activities Section (2x2 Grid) */}

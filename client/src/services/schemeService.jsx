@@ -30,7 +30,8 @@ export const indianStates = [
   "Delhi",
   "Jammu & Kashmir",
   "Ladakh",
-  "Puducherry"
+  "Puducherry",
+  "Other"
 ];
 
 export const occupationCategories = [

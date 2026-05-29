@@ -1,3 +1,4 @@
+//******************* FETCH DATA FROM API ON HOME AND FROM DB ALSO **************** */
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 // FETCH FUNCTIONS
 export const fetchOffices = async () => {

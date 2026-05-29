@@ -17,6 +17,7 @@ import BusinessTracking from "./pages/BusinessTracking";
 import OfficesPage from "./pages/OfficesPage";
 import MapPage from "./pages/MapPage";
 import Chatbot from "./pages/Chatbot";
+import Transportation from "./pages/Transportation";
 
 // Context
 import { useApp } from "./context/AppContext";
@@ -795,6 +796,13 @@ schemeType
             path="/chatbot"
             element={
               <Chatbot />
+            }
+          />
+
+          <Route
+            path="/transportation"
+            element={
+              <Transportation />
             }
           />
 
