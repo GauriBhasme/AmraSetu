@@ -187,14 +187,24 @@ const searchNearbyPlaces = async ({ intent, lat, lng }) => {
   );
   const features = geoResponse?.data?.features || [];
 
-  return {
-    center,
-    geoapifyCategories: normalizedCategory,
-    places: features
-      .map((feature) => normalizePlace(feature, center))
-      .filter((place) => place.lat && place.lng)
-      .slice(0, 10),
-  };
+  const query = intent?.query || "";
+
+let limit = 5;
+
+if (
+  /\b(top\s*10|top ten|show more|more places|all places|all results)\b/i.test(query)
+) {
+  limit = 10;
+}
+
+return {
+  center,
+  geoapifyCategories: normalizedCategory,
+  places: features
+    .map((feature) => normalizePlace(feature, center))
+    .filter((place) => place.lat && place.lng)
+    .slice(0, limit),
+};
 };
 
 export const sendMessage = async (req, res) => {
