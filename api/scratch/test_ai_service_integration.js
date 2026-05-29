@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { detectAIIntent, answerSchemeQuery, answerGeneralQuestion } from "../services/aiService.js";
+import { detectAIIntent, answerSchemeQuery, answerGeneralQuestion, langfuse } from "../services/aiService.js";
 
 dotenv.config();
 
@@ -61,6 +61,7 @@ async function runTests() {
   }
 
   console.log("\n=== TESTS COMPLETE ===");
+  await langfuse.shutdownAsync();
 }
 
 runTests();
