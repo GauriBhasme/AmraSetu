@@ -1,7 +1,10 @@
 import dotenv from "dotenv";
-import { detectAIIntent, answerSchemeQuery, answerGeneralQuestion, langfuse } from "../services/aiService.js";
-
 dotenv.config();
+process.env.LANGFUSE_DEBUG = "true";
+
+import "../services/langfuse.js";
+
+import { detectAIIntent, answerSchemeQuery, answerGeneralQuestion, langfuse } from "../services/aiService.js";
 
 async function runTests() {
   console.log("=== STARTING AI SERVICE INTEGRATION TESTS ===");

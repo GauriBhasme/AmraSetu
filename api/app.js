@@ -49,7 +49,6 @@ app.use("/api/offices", officesRoutes);
 app.use("/api/geo", geoRoutes);
 app.use("/api/transport", transportRouter);
 app.use("/api", resourceRouter);
-
 app.use("/api", (_req, res) => {
   res.status(404).json({
     success: false,

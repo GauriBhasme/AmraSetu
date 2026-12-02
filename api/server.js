@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+import "./services/langfuse.js";
+
 import app from './app.js'
 
 const port = process.env.PORT || 5000;

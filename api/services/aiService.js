@@ -3,6 +3,10 @@ import axios from "axios";
 import { supabaseAdmin } from "../config/supabase.js";
 import { startActiveObservation, startObservation } from "@langfuse/tracing";
 
+
+import dotenv from 'dotenv';
+dotenv.config();
+
 //INITIALIZE LANGFUSE Client
 import { Langfuse } from "langfuse"; // Ensure 'langfuse' is added to api/package.json dependencies
 export const langfuse = new Langfuse({
@@ -251,8 +255,8 @@ const normalizeIntent = (raw) => {
         .replace(/\s+/g, "_"),
       location:
         result.location === undefined ||
-        result.location === null ||
-        String(result.location).trim().toLowerCase() === "null"
+          result.location === null ||
+          String(result.location).trim().toLowerCase() === "null"
           ? null
           : String(result.location).trim(),
       reply:
@@ -267,20 +271,20 @@ const normalizeIntent = (raw) => {
       intent: "transport_search",
       from:
         result.from === undefined ||
-        result.from === null ||
-        String(result.from).trim().toLowerCase() === "null"
+          result.from === null ||
+          String(result.from).trim().toLowerCase() === "null"
           ? null
           : String(result.from).trim(),
       to:
         result.to === undefined ||
-        result.to === null ||
-        String(result.to).trim().toLowerCase() === "null"
+          result.to === null ||
+          String(result.to).trim().toLowerCase() === "null"
           ? null
           : String(result.to).trim(),
       priority:
         result.priority === undefined ||
-        result.priority === null ||
-        String(result.priority).trim().toLowerCase() === "null"
+          result.priority === null ||
+          String(result.priority).trim().toLowerCase() === "null"
           ? null
           : String(result.priority).trim().toLowerCase(),
     };
@@ -295,7 +299,7 @@ const normalizeIntent = (raw) => {
 // Fallback regex to infer intent if the LLM is unavailable or fails
 const inferLocalIntent = (message = "") => {
   const text = String(message).toLowerCase();
-  
+
   // Transport intent detection
   const hasTravelKeyword = /\b(go to|travel|commute|route|fare|bus|auto|cab|taxi|reach|walk|price to|how can i go|how to reach|how can i reach)\b/.test(text);
   const toMatch = text.match(/\b(?:to|reach|for|at)\s+([a-z\s]+?)(?:\?|$|,|\.)/i);
@@ -542,10 +546,22 @@ async function callGeminiOrFallback({
   useSearch = false,
   retries = 1,
 }) {
-  return await startActiveObservation("generate-citizen-response", async (span) => {
+
+  // return await startActiveObservation("generate-citizen-response", async (span) => {
+  //   span.update({
+  //     input: { prompt, language, systemPrompt, useSearch },
+  //   });
+
+  //LANGFUSE TRACING STARTED ............
+  return await startActiveObservation("chatbot-interaction", async (span) => {
+    console.log(`[Langfuse Debug] 🟢 Root span "chatbot-interaction" started.`);
+
     span.update({
       input: { prompt, language, systemPrompt, useSearch },
     });
+    console.log(`[Langfuse Debug] 📝 Updated root span metadata with input.`);
+
+
 
     try {
       const apiKey = process.env.GEMINI_API_KEY;
@@ -553,6 +569,8 @@ async function callGeminiOrFallback({
         throw new Error("GEMINI_API_KEY missing");
       }
 
+      //Nested Generation Added
+      console.log(`[Langfuse Debug] 🪵 Starting nested observation: "llm-generation"...`);
       const generation = startObservation(
         "gemini-generation",
         {
@@ -564,6 +582,8 @@ async function callGeminiOrFallback({
         },
         { asType: "generation" }
       );
+
+      console.log(`[Langfuse Debug] 🤖 Simulating/Executing LLM call...`);
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
@@ -605,15 +625,23 @@ async function callGeminiOrFallback({
         throw new Error("Empty Gemini response");
       }
 
+      // 3. Update the LLM observation with the output and close it
+      console.log(`[Langfuse Debug]  LLM completed. Updating and closing "llm-generation" span.`);
       generation
         .update({
           output: { content: text },
         })
         .end();
 
+      console.log(`[Langfuse Debug]  "llm-generation" span closed.`);
+
+
       span.update({ output: text });
+      console.log(`[Langfuse Debug] Updated root span with final output.`);
+
       return text;
     } catch (geminiError) {
+      console.error(`[Langfuse Debug] Error caught inside active observation: ${geminiError}`);
       const isRateLimit = geminiError?.response?.status === 429 || String(geminiError.message).includes("429");
       if (isRateLimit && retries > 0) {
         console.warn(`Gemini 429 Rate Limit hit. Retrying in 1.5s... (${retries} left)`);
@@ -625,6 +653,13 @@ async function callGeminiOrFallback({
         "Gemini error, falling back to Groq Llama:",
         geminiError?.response?.data || geminiError.message
       );
+
+      //ADD ERROR TO LANGFUSE
+      span.update({
+        level: "ERROR",
+        statusMessage: geminiError.message,
+      });
+      console.log(`[Langfuse Debug] ⚠️ Marked root span status as ERROR.`);
 
       const groqApiKey = process.env.GROQ_API_KEY;
       if (!groqApiKey) {
@@ -708,51 +743,51 @@ export async function answerGeneralQuestion({
 
 const filterSchemes = (schemes, message = "") => {
   const text = message.toLowerCase();
-  
+
   const matches = schemes.filter(s => {
     const name = (s["Scheme Name"] || "").toLowerCase();
     const category = (s["Assigned Category"] || "").toLowerCase();
     const eligibility = (s["Eligibility Criteria"] || "").toLowerCase();
     const benefits = (s["Benefits of Scheme"] || "").toLowerCase();
-    
-    return name.includes(text) || 
-           category.includes(text) || 
-           eligibility.includes(text) || 
-           benefits.includes(text) ||
-           (text.includes("mother") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("mother") || eligibility.includes("lady") || eligibility.includes("female") || eligibility.includes("vayoshri") || eligibility.includes("senior"))) ||
-           (text.includes("आई") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("mother") || eligibility.includes("lady") || eligibility.includes("female") || eligibility.includes("vayoshri") || eligibility.includes("senior"))) ||
-           (text.includes("woman") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("lady") || eligibility.includes("female"))) ||
-           (text.includes("women") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("lady") || eligibility.includes("female"))) ||
-           (text.includes("farmer") && (category.includes("farmer") || name.includes("kisan") || eligibility.includes("farmer") || eligibility.includes("kisan"))) ||
-           (text.includes("शेतकरी") && (category.includes("farmer") || name.includes("kisan") || eligibility.includes("farmer") || eligibility.includes("kisan"))) ||
-           (text.includes("student") && (category.includes("student") || eligibility.includes("student") || eligibility.includes("class"))) ||
-           (text.includes("विद्यार्थी") && (category.includes("student") || eligibility.includes("student") || eligibility.includes("class")));
+
+    return name.includes(text) ||
+      category.includes(text) ||
+      eligibility.includes(text) ||
+      benefits.includes(text) ||
+      (text.includes("mother") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("mother") || eligibility.includes("lady") || eligibility.includes("female") || eligibility.includes("vayoshri") || eligibility.includes("senior"))) ||
+      (text.includes("आई") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("mother") || eligibility.includes("lady") || eligibility.includes("female") || eligibility.includes("vayoshri") || eligibility.includes("senior"))) ||
+      (text.includes("woman") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("lady") || eligibility.includes("female"))) ||
+      (text.includes("women") && (eligibility.includes("girl") || eligibility.includes("woman") || eligibility.includes("women") || eligibility.includes("lady") || eligibility.includes("female"))) ||
+      (text.includes("farmer") && (category.includes("farmer") || name.includes("kisan") || eligibility.includes("farmer") || eligibility.includes("kisan"))) ||
+      (text.includes("शेतकरी") && (category.includes("farmer") || name.includes("kisan") || eligibility.includes("farmer") || eligibility.includes("kisan"))) ||
+      (text.includes("student") && (category.includes("student") || eligibility.includes("student") || eligibility.includes("class"))) ||
+      (text.includes("विद्यार्थी") && (category.includes("student") || eligibility.includes("student") || eligibility.includes("class")));
   });
-  
+
   if (matches.length === 0) {
     return schemes.slice(0, 10);
   }
-  
+
   return matches.slice(0, 12);
 };
 
 const filterOffices = (offices, message = "") => {
   const text = message.toLowerCase();
-  
+
   const matches = offices.filter(o => {
     const name = (o["Office Name"] || "").toLowerCase();
     const department = (o["Department Name"] || "").toLowerCase();
     const services = (o["Services Provided"] || "").toLowerCase();
-    
-    return name.includes(text) || 
-           department.includes(text) || 
-           services.includes(text);
+
+    return name.includes(text) ||
+      department.includes(text) ||
+      services.includes(text);
   });
-  
+
   if (matches.length === 0) {
     return offices.slice(0, 10);
   }
-  
+
   return matches.slice(0, 12);
 };
 
